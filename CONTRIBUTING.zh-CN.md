@@ -60,9 +60,9 @@ test / chore / style / refactor: ...
 ## 值得了解的约定
 
 - **Markdown 源码是唯一事实来源。** WYSIWYG（Milkdown/ProseMirror）与源码（CodeMirror 6）之间必须往返无损——有测试锁定这一点
-- **双语同步约定**：`README.md`、`PLAN.md`、`AGENTS.md`、`docs/implementation-notes.md`、`docs/DESIGN_SYSTEM.md` 与各自的 `.zh-CN` 版本必须成对更新；`docs/index.html` ↔ `docs/index.zh-CN.html` 也必须同步；UI 文案要同时进 `src/i18n/locales/en.json` 和 `zh-CN.json`
+- **双语同步约定**：`README.md`、`PLAN.md`、`AGENTS.md`、`CONTRIBUTING.md`、`docs/implementation-notes.md`、`docs/DESIGN_SYSTEM.md` 与各自的 `.zh-CN` 版本必须成对更新；`docs/index.html` ↔ `docs/index.zh-CN.html` 也必须同步；UI 文案要同时进 `src/i18n/locales/en.json` 和 `zh-CN.json`
 - **新语法 / 新渲染能力** → 同步在 `examples/` 下添加示例文件（kebab-case，参考 `math-formulas.md`）
-- 架构细节、已知踩坑、Tauri 命令与快捷键一览表都在 `docs/implementation-notes.zh-CN.md`——动编辑器代码前先读相关章节
+- 架构细节、已知踩坑、Tauri 命令与快捷键一览表都在 `docs/implementation-notes.zh-CN.md`——修改代码前，通过 `AGENTS.zh-CN.md` 的「任务路由」表找到对应章节
 
 ## 从哪里开始
 

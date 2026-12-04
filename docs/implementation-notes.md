@@ -4,6 +4,7 @@
 
 > This document collects detailed implementation notes, pitfalls, and release/operations procedures moved out of `AGENTS.md`.
 > For task progress, see [`PLAN.md`](../PLAN.md); for the concise agent guide, see [`AGENTS.md`](../AGENTS.md).
+> Dated sections record the implementation at that time; verify behavior against current code. Sections explicitly marked historical are not current guidance.
 
 ## Contents
 
@@ -20,6 +21,15 @@
 - [CI/CD and Release](#cicd-and-release)
 - [Git Repository Management](#git-repository-management)
 - [Typst Offline Support](#typst-offline-support)
+- [Current CodeMirror Foundation](#2026-08-04-codemirror-6-editor-foundation-ux-improvements-p0p1)
+- [Current WYSIWYG Implementation](#2026-08-04-wysiwyg-implementation-milkdown-ux-improvement-p2)
+- [Editor Context Menus](#2026-08-06-editor-context-menus-source--preview--wysiwyg)
+- [Menus, Dock, and File Associations](#2026-08-07-p5-menu-completion--dock-menu--file-associations--drag-fixes)
+- [Multi-Window Routing](#2026-08-13-multi-window-typora-style-sdi-and-menu-rebuild-storm-investigation)
+- [Website Export](#2026-08-13-export-as-website-static-site-package)
+- [Local PlantUML Rendering](#2026-08-14-plantuml-local-rendering-plantumlcore-teavm-engine-replacing-online-service)
+- [Fullscreen Diagram/Image Viewer](#2026-08-18-fullscreen-diagramimage-viewer-imagelightbox-github-style-zoom)
+- [File Watching](#2026-08-18-file-watching-automatic-reload-on-external-changes-phase-5-completion)
 
 ---
 
@@ -372,14 +382,17 @@ describe('parseMarkdown - Admonitions', () => {
 })
 ```
 
-**Test Pattern for PlantUML:**
+**Test Pattern for PlantUML (offline engine):**
+
+Parser tests assert placeholders rather than online image URLs. Engine tests inject a fake through `setPlantUmlEngineForTests`, because jsdom has no canvas; see `src/lib/__tests__/plantuml.test.ts`. Real-engine smoke coverage belongs in `e2e/plantuml.spec.ts`.
 
 ```typescript
-it('should render inline PlantUML as image', () => {
+it('emits a placeholder for inline PlantUML', () => {
   const markdown = `@startuml\nAlice -> Bob: Hello\n@enduml`
   const result = parseMarkdown(markdown)
-  expect(result).toContain('<div class="plantuml-diagram">')
-  expect(result).toContain('plantuml.com/plantuml/svg')
+  expect(result).toContain('<div class="plantuml-diagram"')
+  expect(result).toContain('data-plantuml-src=')
+  expect(result).not.toContain('plantuml.com/plantuml/svg')
 })
 ```
 
@@ -387,10 +400,25 @@ it('should render inline PlantUML as image', () => {
 
 ## Editor Architecture
 
-### WYSIWYG Architecture
+### Cross-Component Event Routing
 
-> Created 2026-03-05
-> Status: Phase 1 completed, Phase 2 pending
+Reuse these channels instead of adding parallel event names or global listeners. `editor-*` and `app-*` are `CustomEvent`s dispatched on `window`:
+
+| Event                                                               | Producer → consumer / purpose                                                 |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `editor-format` / `editor-insert` / `editor-undo` / `editor-redo`   | Menus and Toolbar → active editor                                             |
+| `editor-cut` / `editor-copy` / `editor-paste` / `editor-select-all` | `nativeMenu.ts` → all three editors, using their context-menu clipboard logic |
+| `editor-scroll-to-heading`                                          | Outline → Source/WYSIWYG/Preview navigation                                   |
+| `editor-export-pdf`                                                 | Menu/MoreMenu/context menu → `Editor.tsx` PDF export                          |
+| `editor-find`                                                       | Native Find → CodeMirror search panel                                         |
+| `app-open-dialog`                                                   | Menu actions → dialogs mounted by Toolbar                                     |
+| `app-open-image-viewer`                                             | Preview/WYSIWYG → singleton image viewer; `detail` is `{ html }`              |
+
+`native-menu-event`, `file-open-request`, and `prefs-sync` are **Tauri events**, not `CustomEvent`s. Native menu events are emitted to the focused window; file-open requests target the selected document window; preference changes are broadcast across windows because macOS WKWebView localStorage is not shared.
+
+### Early WYSIWYG Design (Historical)
+
+> Created 2026-03-05. This early plan is archived; its phase status and pending decisions are not current guidance. For the current Milkdown architecture, see [2026-08-04 WYSIWYG Implementation](#2026-08-04-wysiwyg-implementation-milkdown-ux-improvement-p2).
 
 **Design**: Option A (four modes coexist, WYSIWYG is default)
 
@@ -408,13 +436,13 @@ viewMode: 'wysiwyg' // Changed from 'source' to 'wysiwyg'
 
 **Phase 1 file changes:**
 
-| File | Change |
-| --- | --- |
-| `src/stores/editorStore.ts` | Extended ViewMode, changed default, persisted viewMode |
-| `src/i18n/locales/en.json` | Added `toolbar.viewMode.wysiwyg`: "WYSIWYG" |
-| `src/i18n/locales/zh-CN.json` | Added `toolbar.viewMode.wysiwyg`: "编辑" |
-| `src/components/Toolbar/Toolbar.tsx` | Added WYSIWYG mode-switch button |
-| `src/components/Editor/Editor.tsx` | Added WYSIWYG render branch (temporary placeholder) |
+| File                                 | Change                                                 |
+| ------------------------------------ | ------------------------------------------------------ |
+| `src/stores/editorStore.ts`          | Extended ViewMode, changed default, persisted viewMode |
+| `src/i18n/locales/en.json`           | Added `toolbar.viewMode.wysiwyg`: "WYSIWYG"            |
+| `src/i18n/locales/zh-CN.json`        | Added `toolbar.viewMode.wysiwyg`: "编辑"               |
+| `src/components/Toolbar/Toolbar.tsx` | Added WYSIWYG mode-switch button                       |
+| `src/components/Editor/Editor.tsx`   | Added WYSIWYG render branch (temporary placeholder)    |
 
 **Implementation phases:**
 
@@ -429,11 +457,11 @@ viewMode: 'wysiwyg' // Changed from 'source' to 'wysiwyg'
 
 **Pending decisions:**
 
-| # | Question | Current status |
-| --- | --- | --- |
-| 1 | Toolbar-button behavior in WYSIWYG | Pending discussion |
-| 2 | Shortcut design (`Cmd+/` toggle) | Pending implementation |
-| 3 | Whether ProseMirror should replace contenteditable | Pending research |
+| #   | Question                                           | Current status         |
+| --- | -------------------------------------------------- | ---------------------- |
+| 1   | Toolbar-button behavior in WYSIWYG                 | Pending discussion     |
+| 2   | Shortcut design (`Cmd+/` toggle)                   | Pending implementation |
+| 3   | Whether ProseMirror should replace contenteditable | Pending research       |
 
 ### Outline Navigation (Click to Navigate from Outline)
 
@@ -454,11 +482,11 @@ viewMode: 'wysiwyg' // Changed from 'source' to 'wysiwyg'
 
 2. **Navigation in Different View Modes**
 
-   | Mode | Navigation Method | Implementation |
-   | --- | --- | --- |
-   | Source | Move CM selection + scroll scrollDOM | `scrollToCharIndex(view, charIndex)` |
-   | Split | Move CM selection + scroll scrollDOM | `scrollToCharIndex(view, charIndex)` |
-   | Preview | Scroll to heading element | `scrollPreviewToHeading(container, index)` |
+   | Mode    | Navigation Method                    | Implementation                             |
+   | ------- | ------------------------------------ | ------------------------------------------ |
+   | Source  | Move CM selection + scroll scrollDOM | `scrollToCharIndex(view, charIndex)`       |
+   | Split   | Move CM selection + scroll scrollDOM | `scrollToCharIndex(view, charIndex)`       |
+   | Preview | Scroll to heading element            | `scrollPreviewToHeading(container, index)` |
 
 3. **Component Communication via CustomEvent**
 
@@ -715,13 +743,13 @@ src-tauri/src/lib.rs        # Rust backend read_directory command
 
 **Feature groups:**
 
-| Button group | Features |
-| --- | --- |
-| Basic formatting | Bold, italic |
-| Heading dropdown | H1/H2/H3 in one dropdown |
-| Lists | Unordered list |
-| Insert menu | Image, table, code block (dropdown) |
-| More formatting | Strikethrough, inline code, link, ordered list, task list, quote (dropdown) |
+| Button group     | Features                                                                    |
+| ---------------- | --------------------------------------------------------------------------- |
+| Basic formatting | Bold, italic                                                                |
+| Heading dropdown | H1/H2/H3 in one dropdown                                                    |
+| Lists            | Unordered list                                                              |
+| Insert menu      | Image, table, code block (dropdown)                                         |
+| More formatting  | Strikethrough, inline code, link, ordered list, task list, quote (dropdown) |
 
 **New components:**
 
@@ -807,11 +835,11 @@ Typora-style direct save: save dialog → silently generate a PDF, with no print
 
 ### Platform Implementations
 
-| Platform | Mechanism | Notes |
-| --- | --- | --- |
-| macOS | `WKWebView.printOperationWithPrintInfo:` + `NSPrintSaveJob` + `NSPrintJobSavingURL` (objc2) | Requires macOS 11+, otherwise falls back |
-| Windows | WebView2 `ICoreWebView2_7::PrintToPdf` (webview2-com) | Requires Runtime 1.0.1518.46+; cast failure falls back |
-| Linux | Unsupported (webkit2gtk 2.0 does not bind `print_to_pdf`) | `pdf_export_supported` false → print dialog |
+| Platform | Mechanism                                                                                   | Notes                                                  |
+| -------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| macOS    | `WKWebView.printOperationWithPrintInfo:` + `NSPrintSaveJob` + `NSPrintJobSavingURL` (objc2) | Requires macOS 11+, otherwise falls back               |
+| Windows  | WebView2 `ICoreWebView2_7::PrintToPdf` (webview2-com)                                       | Requires Runtime 1.0.1518.46+; cast failure falls back |
+| Linux    | Unsupported (webkit2gtk 2.0 does not bind `print_to_pdf`)                                   | `pdf_export_supported` false → print dialog            |
 
 ### Key macOS Pitfalls (Spike Measurements, macOS 26)
 
@@ -837,12 +865,12 @@ Typora-style direct save: save dialog → silently generate a PDF, with no print
 
 ### Implementation Files
 
-| File | Purpose |
-| --- | --- |
-| `src-tauri/src/pdf.rs` | `export_pdf_file` / `pdf_export_supported` commands + protocol handler |
-| `src-tauri/src/lib.rs` | Protocol registration + `print_pdf` (fallback, unchanged) |
-| `src/lib/exportPdf.ts` | Frontend export orchestration + HTML generation + fallback logic |
-| `src/components/Editor/Editor.tsx` | Listens for `editor-export-pdf` |
+| File                               | Purpose                                                                |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `src-tauri/src/pdf.rs`             | `export_pdf_file` / `pdf_export_supported` commands + protocol handler |
+| `src-tauri/src/lib.rs`             | Protocol registration + `print_pdf` (fallback, unchanged)              |
+| `src/lib/exportPdf.ts`             | Frontend export orchestration + HTML generation + fallback logic       |
+| `src/components/Editor/Editor.tsx` | Listens for `editor-export-pdf`                                        |
 
 ### Pagination CSS Findings (Debugging Against Typora)
 
@@ -925,34 +953,34 @@ The Rust backend uses `tauri-plugin-log` for structured logging with comprehensi
 
 Defined in `src-tauri/src/lib.rs` (PDF export in `src-tauri/src/pdf.rs`, site export in `src-tauri/src/site_export.rs`, multi-window routing in `src-tauri/src/window_router.rs`, and window titles in `src-tauri/src/titlebar.rs`):
 
-| Command | Parameters | Returns | Description |
-| --- | --- | --- | --- |
-| `read_file` | `path` | `FileInfo` | Read file content |
-| `save_file` | `path, content` | `SaveResult` | Write file content |
-| `file_exists` | `path` | `bool` | Check existence |
-| `read_directory` | `ReadDirectoryParams` | `FileTreeItem[]` | File tree data |
-| `create_file` | `path` | `null` | Create empty file |
-| `create_folder` | `path` | `null` | Create directory |
-| `rename_path` | `oldPath, newPath` | `null` | Rename/move file or folder |
-| `delete_path` | `path` | `null` | Delete (folder: recursive) |
-| `copy_path` | `oldPath, newPath` | `null` | Copy (folder: recursive) |
-| `reveal_in_folder` | `path` | `null` | Reveal in system file manager |
-| `pdf_export_supported` | — | `bool` | Whether the platform supports direct PDF saving (supported on macOS/Windows) |
-| `export_pdf_file` | `params(ExportPdfFileParams)` | `ExportPdfResult` | Hidden-window rendering → native print-to-PDF silent file write; params fields `{ html, outputPath, title?, outline? }` (when outline is present, macOS rebuilds PDF bookmarks) |
-| `print_pdf` | `fileName` | `ExportPdfResult` | Print dialog (fallback when direct PDF saving is unsupported) |
-| `export_site` | `params(outputDir,files)` | `ExportSiteResult` | Batch disk writes for Export as Website (text writes + mirrored asset copies) |
-| `rebuild_menu` | `lang, recentFiles` | `null` | Rebuild native menu (i18n / recent files) |
-| `set_menu_item_enabled` | `id, enabled` | `null` | Native menu item enabled state |
-| `set_menu_item_checked` | `id, checked` | `null` | Native menu check item state |
-| `update_dock_menu` | `lang, recentFiles` | `null` | Rebuild macOS Dock menu (no-op on other platforms) |
-| `report_window_state` | `path, dirty` | `null` | Frontend reports this window's document state (window registry) |
-| `open_in_new_window` | `path?` | `String`(label) | Create document window (file-new / routed creation) |
-| `route_open` | `paths` | `null` | Smart open-path routing (focus/reuse/create) |
-| `take_startup_open_files` | `label?` | `String[]` | Drain this window's startup open queue (passing None clears every window's queue—known pitfall) |
-| `set_window_title` | `title` | `null` | Set window title and rearrange traffic lights |
-| `quit_app` | — | `null` | Quit by closing each window through dirty confirmation (`file:exit`, lib.rs) |
-| `watch_file` | `path` | `null` | Watch parent directory per window and filter target file (file_watch.rs, 300ms debounce) |
-| `unwatch_file` | — | `null` | Stop this window's file watcher (file_watch.rs) |
+| Command                   | Parameters                    | Returns            | Description                                                                                                                                                                     |
+| ------------------------- | ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read_file`               | `path`                        | `FileInfo`         | Read file content                                                                                                                                                               |
+| `save_file`               | `path, content`               | `SaveResult`       | Write file content                                                                                                                                                              |
+| `file_exists`             | `path`                        | `bool`             | Check existence                                                                                                                                                                 |
+| `read_directory`          | `ReadDirectoryParams`         | `FileTreeItem[]`   | File tree data                                                                                                                                                                  |
+| `create_file`             | `path`                        | `null`             | Create empty file                                                                                                                                                               |
+| `create_folder`           | `path`                        | `null`             | Create directory                                                                                                                                                                |
+| `rename_path`             | `oldPath, newPath`            | `null`             | Rename/move file or folder                                                                                                                                                      |
+| `delete_path`             | `path`                        | `null`             | Delete (folder: recursive)                                                                                                                                                      |
+| `copy_path`               | `oldPath, newPath`            | `null`             | Copy (folder: recursive)                                                                                                                                                        |
+| `reveal_in_folder`        | `path`                        | `null`             | Reveal in system file manager                                                                                                                                                   |
+| `pdf_export_supported`    | —                             | `bool`             | Whether the platform supports direct PDF saving (supported on macOS/Windows)                                                                                                    |
+| `export_pdf_file`         | `params(ExportPdfFileParams)` | `ExportPdfResult`  | Hidden-window rendering → native print-to-PDF silent file write; params fields `{ html, outputPath, title?, outline? }` (when outline is present, macOS rebuilds PDF bookmarks) |
+| `print_pdf`               | `fileName`                    | `ExportPdfResult`  | Print dialog (fallback when direct PDF saving is unsupported)                                                                                                                   |
+| `export_site`             | `params(outputDir,files)`     | `ExportSiteResult` | Batch disk writes for Export as Website (text writes + mirrored asset copies)                                                                                                   |
+| `rebuild_menu`            | `lang, recentFiles`           | `null`             | Rebuild native menu (i18n / recent files)                                                                                                                                       |
+| `set_menu_item_enabled`   | `id, enabled`                 | `null`             | Native menu item enabled state                                                                                                                                                  |
+| `set_menu_item_checked`   | `id, checked`                 | `null`             | Native menu check item state                                                                                                                                                    |
+| `update_dock_menu`        | `lang, recentFiles`           | `null`             | Rebuild macOS Dock menu (no-op on other platforms)                                                                                                                              |
+| `report_window_state`     | `path, dirty`                 | `null`             | Frontend reports this window's document state (window registry)                                                                                                                 |
+| `open_in_new_window`      | `path?`                       | `String`(label)    | Create document window (file-new / routed creation)                                                                                                                             |
+| `route_open`              | `paths`                       | `null`             | Smart open-path routing (focus/reuse/create)                                                                                                                                    |
+| `take_startup_open_files` | `label?`                      | `String[]`         | Drain this window's startup open queue (passing None clears every window's queue—known pitfall)                                                                                 |
+| `set_window_title`        | `title`                       | `null`             | Set window title and rearrange traffic lights                                                                                                                                   |
+| `quit_app`                | —                             | `null`             | Quit by closing each window through dirty confirmation (`file:exit`, lib.rs)                                                                                                    |
+| `watch_file`              | `path`                        | `null`             | Watch parent directory per window and filter target file (file_watch.rs, 300ms debounce)                                                                                        |
+| `unwatch_file`            | —                             | `null`             | Stop this window's file watcher (file_watch.rs)                                                                                                                                 |
 
 To add a command: implement `#[tauri::command]` → register it in `generate_handler![]` → invoke it from the frontend through `@tauri-apps/api/core`. Struct fields cross the bridge as camelCase (`#[serde(rename = "isDirectory")]`).
 
@@ -960,29 +988,29 @@ To add a command: implement `#[tauri::command]` → register it in `generate_han
 
 On macOS/Linux desktop, keys with accelerators are intercepted by the OS (the webview receives no keydown), so native menu events drive those shortcuts. **On Windows desktop (no native menubar) and in browser dev/E2E, `useKeyboardShortcuts.ts` handles the full set** (keys already handled by editor keymaps are skipped through the `e.defaultPrevented` guard).
 
-| Shortcut | Action | Implementation |
-| --- | --- | --- |
-| `Cmd/Ctrl + O / S / Shift+S` | Open / Save / Save As | Native menu (macOS/Linux) / `useKeyboardShortcuts.ts` (Windows/browser) |
-| `Cmd/Ctrl + N` | New **window** (multi-window SDI) | Native menu (macOS/Linux) → open_in_new_window; same route through Windows desktop hook; browser creates in place |
-| `Cmd/Ctrl + Shift+O` | Open Folder | Native menu (macOS/Linux) / `useKeyboardShortcuts.ts` (Windows/browser) |
-| `Cmd/Ctrl + /` | WYSIWYG ⇄ Source toggle | `useKeyboardShortcuts.ts` (intentionally not in menu—placing it beside view-mode check items is confusing; no desktop accelerator occupies it, so keydown reaches the webview directly) |
-| `Cmd/Ctrl + B / I / K` | Bold / Italic / Link | Native menu (macOS/Linux) → editor-format; Windows/browser hook → editor-format (Milkdown's own Mod-B/I keymaps take priority) |
-| `Cmd/Ctrl + 0` | Body text (strip block prefix) | Native menu (macOS/Linux) / hook → editor-format |
-| `Cmd/Ctrl + 1 ~ 6` | Heading 1 ~ 6 | Native menu (macOS/Linux) / hook → editor-format; browser additionally has CM keymap / `wysiwygShortcutPlugin` (1–3 only) |
-| `Cmd/Ctrl + Alt+Q / U / O / X / C` | Quote / unordered / ordered / task list / code block | Native menu (macOS/Linux) / hook → editor-format |
-| `Cmd/Ctrl + Shift+V` | Paste as plain text | Native menu (macOS/Linux) / hook → clipboard text read → editor-insert |
-| `Cmd/Ctrl + Z / Shift+Z` | Undo / Redo | Native menu (macOS/Linux) / hook → editor-undo/redo; CM / Milkdown history keymaps take priority inside editors (defaultPrevented guard) |
-| `Cmd/Ctrl + F` | Find & replace | Native menu (macOS/Linux) / hook → editor-find → `@codemirror/search` (CM's own Mod-F takes priority) |
-| `Cmd/Ctrl + = / -` | Zoom in / out | Native menu (macOS/Linux) / hook (Editor.tsx's old window-level zoom listener was merged, no duplication) |
-| `Cmd/Ctrl + Shift+0` | Zoom reset (⌘0 yielded to Body Text) | Native menu (macOS/Linux) / hook |
-| `Cmd/Ctrl + ,` | Settings | Native menu (macOS/Linux) / hook |
-| `Cmd/Ctrl + Shift+B` | Toggle Sidebar | Native menu (macOS/Linux) / hook |
-| `Ctrl+Cmd + 1 / 2` (macOS only) | Sidebar Files / Outline tab | Native menu (View check items) |
-| `Cmd/Ctrl + Alt+1~4` | WYSIWYG / Source / Split / Preview | Native menu (macOS/Linux) / hook |
-| `Cmd/Ctrl + P` | Export PDF | Native menu (macOS/Linux) / hook → editor-export-pdf / `MoreMenu` |
-| `Cmd/Ctrl + Q` / `Cmd+W` | Quit app / close window | Q: Linux custom `file:exit` → `quit_app` (close each window through dirty confirmation), macOS predefined Quit; W: macOS predefined Close Window |
-| `F11` | Toggle fullscreen | macOS predefined Fullscreen; Linux custom `view:fullscreen`; Windows hook + custom menu (View ▸ Fullscreen) |
-| `Escape` | Close dialog/menu/image viewer | Each component handles its own (Dialog/MenuPanel/ImageLightbox); inside editors, exits math and code-block-language inline editing (no global “exit editing mode” binding—the block-editor-era leftover was removed) |
+| Shortcut                           | Action                                               | Implementation                                                                                                                                                                                                       |
+| ---------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cmd/Ctrl + O / S / Shift+S`       | Open / Save / Save As                                | Native menu (macOS/Linux) / `useKeyboardShortcuts.ts` (Windows/browser)                                                                                                                                              |
+| `Cmd/Ctrl + N`                     | New **window** (multi-window SDI)                    | Native menu (macOS/Linux) → open_in_new_window; same route through Windows desktop hook; browser creates in place                                                                                                    |
+| `Cmd/Ctrl + Shift+O`               | Open Folder                                          | Native menu (macOS/Linux) / `useKeyboardShortcuts.ts` (Windows/browser)                                                                                                                                              |
+| `Cmd/Ctrl + /`                     | WYSIWYG ⇄ Source toggle                              | `useKeyboardShortcuts.ts` (intentionally not in menu—placing it beside view-mode check items is confusing; no desktop accelerator occupies it, so keydown reaches the webview directly)                              |
+| `Cmd/Ctrl + B / I / K`             | Bold / Italic / Link                                 | Native menu (macOS/Linux) → editor-format; Windows/browser hook → editor-format (Milkdown's own Mod-B/I keymaps take priority)                                                                                       |
+| `Cmd/Ctrl + 0`                     | Body text (strip block prefix)                       | Native menu (macOS/Linux) / hook → editor-format                                                                                                                                                                     |
+| `Cmd/Ctrl + 1 ~ 6`                 | Heading 1 ~ 6                                        | Native menu (macOS/Linux) / hook → editor-format; browser additionally has CM keymap / `wysiwygShortcutPlugin` (1–3 only)                                                                                            |
+| `Cmd/Ctrl + Alt+Q / U / O / X / C` | Quote / unordered / ordered / task list / code block | Native menu (macOS/Linux) / hook → editor-format                                                                                                                                                                     |
+| `Cmd/Ctrl + Shift+V`               | Paste as plain text                                  | Native menu (macOS/Linux) / hook → clipboard text read → editor-insert                                                                                                                                               |
+| `Cmd/Ctrl + Z / Shift+Z`           | Undo / Redo                                          | Native menu (macOS/Linux) / hook → editor-undo/redo; CM / Milkdown history keymaps take priority inside editors (defaultPrevented guard)                                                                             |
+| `Cmd/Ctrl + F`                     | Find & replace                                       | Native menu (macOS/Linux) / hook → editor-find → `@codemirror/search` (CM's own Mod-F takes priority)                                                                                                                |
+| `Cmd/Ctrl + = / -`                 | Zoom in / out                                        | Native menu (macOS/Linux) / hook (Editor.tsx's old window-level zoom listener was merged, no duplication)                                                                                                            |
+| `Cmd/Ctrl + Shift+0`               | Zoom reset (⌘0 yielded to Body Text)                 | Native menu (macOS/Linux) / hook                                                                                                                                                                                     |
+| `Cmd/Ctrl + ,`                     | Settings                                             | Native menu (macOS/Linux) / hook                                                                                                                                                                                     |
+| `Cmd/Ctrl + Shift+B`               | Toggle Sidebar                                       | Native menu (macOS/Linux) / hook                                                                                                                                                                                     |
+| `Ctrl+Cmd + 1 / 2` (macOS only)    | Sidebar Files / Outline tab                          | Native menu (View check items)                                                                                                                                                                                       |
+| `Cmd/Ctrl + Alt+1~4`               | WYSIWYG / Source / Split / Preview                   | Native menu (macOS/Linux) / hook                                                                                                                                                                                     |
+| `Cmd/Ctrl + P`                     | Export PDF                                           | Native menu (macOS/Linux) / hook → editor-export-pdf / `MoreMenu`                                                                                                                                                    |
+| `Cmd/Ctrl + Q` / `Cmd+W`           | Quit app / close window                              | Q: Linux custom `file:exit` → `quit_app` (close each window through dirty confirmation), macOS predefined Quit; W: macOS predefined Close Window                                                                     |
+| `F11`                              | Toggle fullscreen                                    | macOS predefined Fullscreen; Linux custom `view:fullscreen`; Windows hook + custom menu (View ▸ Fullscreen)                                                                                                          |
+| `Escape`                           | Close dialog/menu/image viewer                       | Each component handles its own (Dialog/MenuPanel/ImageLightbox); inside editors, exits math and code-block-language inline editing (no global “exit editing mode” binding—the block-editor-era leftover was removed) |
 
 ---
 
@@ -1082,10 +1110,10 @@ gh release create vX.Y.Z \
 
 **Build artifact locations:**
 
-| Platform | Artifact type | Path |
-| --- | --- | --- |
-| macOS | .app bundle | `src-tauri/target/release/bundle/macos/VividMark.app` |
-| macOS | .dmg installer | `src-tauri/target/release/bundle/dmg/VividMark_X.Y.Z_aarch64.dmg` |
+| Platform | Artifact type  | Path                                                              |
+| -------- | -------------- | ----------------------------------------------------------------- |
+| macOS    | .app bundle    | `src-tauri/target/release/bundle/macos/VividMark.app`             |
+| macOS    | .dmg installer | `src-tauri/target/release/bundle/dmg/VividMark_X.Y.Z_aarch64.dmg` |
 
 ### Documentation Internationalization (README / GitHub Pages)
 
@@ -1123,6 +1151,7 @@ docs/
 - `README.md` ↔ `README.zh-CN.md`
 - `PLAN.md` ↔ `PLAN.zh-CN.md`
 - `AGENTS.md` ↔ `AGENTS.zh-CN.md`
+- `CONTRIBUTING.md` ↔ `CONTRIBUTING.zh-CN.md`
 - `docs/implementation-notes.md` ↔ `docs/implementation-notes.zh-CN.md`
 - `docs/DESIGN_SYSTEM.md` ↔ `docs/DESIGN_SYSTEM.zh-CN.md`
 - `docs/index.html` ↔ `docs/index.zh-CN.html`
@@ -1140,14 +1169,14 @@ docs/
 
 ### File Types That Should Not Be Committed
 
-| Category | Examples | Reason |
-| --- | --- | --- |
-| **Generated files** | `coverage/`, `dist/`, `*.log` | Regenerated by every build |
-| **Test reports** | `test-results/`, `playwright-report/` | CI-generated; no version control needed |
-| **Dependency directories** | `node_modules/`, `src-tauri/target/` | Installed through package managers |
-| **Local configuration** | `.claude/`, `.idea/`, `.vscode/` | Personal development settings |
-| **Sensitive information** | `.env`, `*.token`, `*.key` | Security risk |
-| **System files** | `.DS_Store`, `Thumbs.db` | OS-generated |
+| Category                   | Examples                              | Reason                                  |
+| -------------------------- | ------------------------------------- | --------------------------------------- |
+| **Generated files**        | `coverage/`, `dist/`, `*.log`         | Regenerated by every build              |
+| **Test reports**           | `test-results/`, `playwright-report/` | CI-generated; no version control needed |
+| **Dependency directories** | `node_modules/`, `src-tauri/target/`  | Installed through package managers      |
+| **Local configuration**    | `.claude/`, `.idea/`, `.vscode/`      | Personal development settings           |
+| **Sensitive information**  | `.env`, `*.token`, `*.key`            | Security risk                           |
+| **System files**           | `.DS_Store`, `Thumbs.db`              | OS-generated                            |
 
 ### Inspection and Cleanup
 
@@ -1205,12 +1234,12 @@ if (lang === 'typst') {
 
 **Pending decisions:**
 
-| # | Question | Recommended approach |
-| --- | --- | --- |
-| 1 | CJK support strategy | Start with system fonts; optional bundling later |
-| 2 | WASM loading timing | Lazy-load (on first Typst use) |
-| 3 | Font fallback | Permissive fallback (UX first) |
-| 4 | Cache strategy | Start with an in-memory cache |
+| #   | Question             | Recommended approach                             |
+| --- | -------------------- | ------------------------------------------------ |
+| 1   | CJK support strategy | Start with system fonts; optional bundling later |
+| 2   | WASM loading timing  | Lazy-load (on first Typst use)                   |
+| 3   | Font fallback        | Permissive fallback (UX first)                   |
+| 4   | Cache strategy       | Start with an in-memory cache                    |
 
 ---
 
@@ -1678,7 +1707,7 @@ Non-technical release/operations knowledge, referenced alongside the release pro
 Plan: `docs/site-export-config-plan.md` P3. Two small items finalized the site-export pipeline (unlocking Mermaid inlining on export):
 
 - **`.vuepress/public/*` → site root**: in vuepress flavor, exportSite additionally reads `<docsRoot>/.vuepress/public` directly. **Checkpoint finding: Rust `read_directory` hidden-file/directory skipping applies only to listed children; directly reading a hidden directory itself works**—zero new Rust commands; `export_site` disk writes also do not filter dot-prefixed paths. `collectPublicAssets` (siteGenerator.ts) maps every file in the public tree (including .md—the public convention is verbatim mirroring) to site-root assets. Collision rules: public overrides an ordinary asset with the same relPath (warn log); a public entry colliding with a page htmlPath is dropped (page wins). Navigation still falls back to directory inference (sidebar is executable JS and is not parsed, plan decision 2).
-- **Regex extraction of config title**: `vuepressSiteTitle` (siteConfig.ts) first strips block comments and full-line `//` comments (the case repository had commented-out config entries), then takes the first `title: '...'/"..."/\`...\`` match (`.` does not cross lines; a title inside themeConfig appears after top level and therefore does not win); escaped quotes are restored and whitespace trimmed. Detection `readVuepressSiteName` tries config.ts → config.js → config.mjs and stops on the first hit; read failures degrade to warning only (best-effort does not block export). Site-name chain: mkdocs `site_name` → vuepress config title → directory name.
+- **Regex extraction of config title**: `vuepressSiteTitle` (siteConfig.ts) first strips block comments and full-line `//` comments (the case repository had commented-out config entries), then takes the first `title: '...'/"..."/\`...\`` match (`.`does not cross lines; a title inside themeConfig appears after top level and therefore does not win); escaped quotes are restored and whitespace trimmed. Detection`readVuepressSiteName`tries config.ts → config.js → config.mjs and stops on the first hit; read failures degrade to warning only (best-effort does not block export). Site-name chain: mkdocs`site_name` → vuepress config title → directory name.
 
 **devdocs real-repository acceptance** (one-off integration probe: invoke replicated Rust semantics with node:fs to run real `exportSite()`; all 38 pages and 40 assets passed; probe deleted afterward): scope narrowed to docs/, original nav + external links, rn/ and old API hidden pages exported but not in nav, frontmatter stripped, 24 `!!!` renderings, PlantUML inlining connected, `.md` cross-links rewritten, image assets mirrored, zero `.vuepress`/`.DS_Store` leakage. Real-repository verification exposed two unit-test blind spots (both fixed):
 

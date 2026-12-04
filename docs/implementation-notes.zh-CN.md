@@ -4,6 +4,7 @@
 
 > 本文档收录从 `AGENTS.zh-CN.md` 迁出的详细实现笔记、踩坑记录与发布运维流程。
 > 任务进度请看 [`PLAN.zh-CN.md`](../PLAN.zh-CN.md)；agent 精简指南请看 [`AGENTS.zh-CN.md`](../AGENTS.zh-CN.md)。
+> 带日期的章节记录当时的实现情况，实际行为以当前代码为准；明确标记为历史记录的章节不是当前操作指南。
 
 ## 目录
 
@@ -20,6 +21,15 @@
 - [CI/CD 与发布](#cicd-与发布)
 - [Git 仓库管理](#git-仓库管理)
 - [Typst 离线支持](#typst-离线支持)
+- [当前 CodeMirror 地基](#2026-08-04-codemirror-6-编辑器地基ux-改进-p0p1)
+- [当前 WYSIWYG 实现](#2026-08-04-wysiwyg-落地milkdownux-改进-p2)
+- [编辑器右键菜单](#2026-08-06-编辑器右键菜单source--preview--wysiwyg-三区域)
+- [菜单、Dock 与文件关联](#2026-08-07-p5菜单补全--dock-菜单--文件关联--拖拽修复)
+- [多窗口路由](#2026-08-13-多窗口typora-式-sdi与菜单重建风暴排查)
+- [网站导出](#2026-08-13-导出为网站静态站点包)
+- [PlantUML 本地渲染](#2026-08-14-plantuml-本地渲染plantumlcore-teavm-引擎替代在线服务)
+- [图表/图片全屏查看器](#2026-08-18-图表图片全屏查看器imagelightboxgithub-式放大查看)
+- [文件变更监控](#2026-08-18-文件变更监控外部修改自动重载phase-5-收尾)
 
 ---
 
@@ -373,14 +383,17 @@ describe('parseMarkdown - Admonitions', () => {
 })
 ```
 
-**Test Pattern for PlantUML:**
+**PlantUML 测试模式（离线引擎）：**
+
+解析器测试断言占位符，不再断言在线图片 URL。jsdom 没有 canvas，引擎测试通过 `setPlantUmlEngineForTests` 注入假引擎，完整示例见 `src/lib/__tests__/plantuml.test.ts`；真实引擎冒烟覆盖放在 `e2e/plantuml.spec.ts`。
 
 ```typescript
-it('should render inline PlantUML as image', () => {
+it('emits a placeholder for inline PlantUML', () => {
   const markdown = `@startuml\nAlice -> Bob: Hello\n@enduml`
   const result = parseMarkdown(markdown)
-  expect(result).toContain('<div class="plantuml-diagram">')
-  expect(result).toContain('plantuml.com/plantuml/svg')
+  expect(result).toContain('<div class="plantuml-diagram"')
+  expect(result).toContain('data-plantuml-src=')
+  expect(result).not.toContain('plantuml.com/plantuml/svg')
 })
 ```
 
@@ -388,17 +401,29 @@ it('should render inline PlantUML as image', () => {
 
 ## 编辑器架构
 
-### WYSIWYG 模式架构
+### 跨组件事件路由
 
-> 2026-03-05 创建  
-> 状态：Phase 1 已完成，Phase 2 待开始
+复用以下通道，不要另建平行事件名或全局监听器。`editor-*` 与 `app-*` 是派发在 `window` 上的 `CustomEvent`：
+
+| 事件                                                                | 生产者 → 消费者 / 用途                                     |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `editor-format` / `editor-insert` / `editor-undo` / `editor-redo`   | 菜单和 Toolbar → 当前编辑器                                |
+| `editor-cut` / `editor-copy` / `editor-paste` / `editor-select-all` | `nativeMenu.ts` → 三个编辑器，复用各自的右键菜单剪贴板逻辑 |
+| `editor-scroll-to-heading`                                          | 大纲 → Source/WYSIWYG/Preview 导航                         |
+| `editor-export-pdf`                                                 | 菜单/MoreMenu/右键菜单 → `Editor.tsx` PDF 导出             |
+| `editor-find`                                                       | 原生 Find → CodeMirror 查找面板                            |
+| `app-open-dialog`                                                   | 菜单动作 → Toolbar 挂载的对话框                            |
+| `app-open-image-viewer`                                             | Preview/WYSIWYG → 单例图片查看器，`detail` 为 `{ html }`   |
+
+`native-menu-event`、`file-open-request` 与 `prefs-sync` 是 **Tauri 事件**，不是 `CustomEvent`。原生菜单事件定向到焦点窗口；文件打开请求定向到选定的文档窗口；偏好变更跨窗口广播，因为 macOS WKWebView 的 localStorage 不共享。
+
+### 早期 WYSIWYG 设计（历史记录）
+
+> 创建于 2026-03-05。这份早期方案已归档，下面的阶段状态与待决策事项不是当前指南。当前 Milkdown 架构见 [2026-08-04 WYSIWYG 落地](#2026-08-04-wysiwyg-落地milkdownux-改进-p2)。
 
 **设计方案**：方案 A（四模式共存，WYSIWYG 作为默认模式）
 
-```
-[WYSIWYG] [Source] [Preview] [Split]
-   ↑ 默认选中
-```
+支持模式：**WYSIWYG（默认）**、Source、Preview、Split。
 
 **类型定义:**
 
@@ -1147,6 +1172,7 @@ docs/
 - `README.md` ↔ `README.zh-CN.md`
 - `PLAN.md` ↔ `PLAN.zh-CN.md`
 - `AGENTS.md` ↔ `AGENTS.zh-CN.md`
+- `CONTRIBUTING.md` ↔ `CONTRIBUTING.zh-CN.md`
 - `docs/implementation-notes.md` ↔ `docs/implementation-notes.zh-CN.md`
 - `docs/DESIGN_SYSTEM.md` ↔ `docs/DESIGN_SYSTEM.zh-CN.md`
 - `docs/index.html` ↔ `docs/index.zh-CN.html`
