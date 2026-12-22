@@ -302,6 +302,22 @@ logger.error('Failed to sync:', error)
 
 ---
 
+### Phase 14: Design System Deepening ✅ (Completed, 2026-12-22)
+
+> Spec: `docs/DESIGN_SYSTEM.md` / `.zh-CN.md`; implementation notes: `docs/implementation-notes.md` (2026-12-22).
+
+- [x] Restructure design system docs into agent-readable `DESIGN.md` format: overview, token tables (light/dark values), typography hierarchy, layout/density, elevation, platform behavior matrix, component specs with states, Do's/Don'ts, iteration guide, known gaps
+- [x] Canonical semantic tokens in `tokens.css` with explicit light/dark parity; legacy CSS variables kept only as dynamic aliases for `globals.css`, CodeMirror themes, and site export
+- [x] Tailwind mappings for semantic colors, `text-compact`/`text-2xs`, control heights (`h-control-*`), `h-titlebar`, `compact` breakpoint, shadows (`shadow-control`/`shadow-menu`/`shadow-overlay`), z-index, durations, and platform chrome utilities
+- [x] New shared primitives in `src/components/ui/`: `IconButton`, `Checkbox`, `Radio`, `SegmentedControl`, `Tabs`; `Button` gains `xs` + `link`; `TextField` gains `leadingIcon`
+- [x] `Modal` gains portal rendering, focus trap, initial focus, and focus restore
+- [x] Migrate all application chrome off legacy variables/arbitrary values and raw interactive elements (Sidebar, OutlineTree, StatusBar, FileTree, Settings, dialogs, Menu, ImageLightbox toolbar, App, Toolbar, editor chrome)
+- [x] Platform chrome tokens & root classes: macOS fused titlebar inset/native traffic lights, Windows 46×32 caption buttons + custom menubar, Linux compact caption buttons/centered title; consistent `src/lib/platform.ts` usage; `prefers-reduced-motion` and tokenized selection
+- [x] Strengthen `designGuard.test.ts` (palette colors, arbitrary values, raw CSS vars, raw controls, component `dark:` branches) and add `designTokens.test.ts` parity checks plus primitive/Modal tests
+- [x] Synchronize bilingual docs (`DESIGN_SYSTEM`, implementation notes, `PLAN`, `AGENTS`); migrate sidebar tab E2E selectors to `tab` role
+- [ ] Component gallery / visual regression snapshots (future)
+- [ ] High-contrast / forced-colors and real Windows/Linux visual acceptance (future)
+
 ## Next Actions
 
 ### Feature Development

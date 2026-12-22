@@ -144,12 +144,12 @@ export const FileTreeItem = memo(function FileTreeItem({
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         className={`
-          flex items-center gap-1 px-2 py-1 mx-1 rounded-md cursor-pointer text-[13px]
-          transition-colors duration-150
+          mx-1 flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-compact
+          transition-colors duration-fast
           ${
             isSelected
-              ? 'bg-[var(--accent-color)]/15 text-[var(--accent-color)] font-medium'
-              : 'hover:bg-[var(--hover-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
+              ? 'bg-accent-soft font-medium text-accent'
+              : 'text-secondary hover:bg-hover hover:text-foreground'
           }
         `}
         style={{ paddingLeft: `${level * 12 + 8}px` }}
@@ -167,9 +167,7 @@ export const FileTreeItem = memo(function FileTreeItem({
         </span>
 
         {/* 文件图标 */}
-        <span
-          className={`flex-shrink-0 ${isSelected ? 'text-[var(--accent-color)]' : 'text-[var(--color-text-secondary)]'}`}
-        >
+        <span className={`flex-shrink-0 ${isSelected ? 'text-accent' : 'text-secondary'}`}>
           <FileIcon type={iconType} isSelected={isSelected} />
         </span>
 

@@ -38,19 +38,25 @@ export function WindowControls() {
     win[action]().catch((e) => logger.warn(`${action} failed:`, e))
   }
 
+  // 尺寸由平台 Token 决定（Windows 遵循 46×32 标题栏按钮习惯，Linux 使用紧凑尺寸）
   const buttonClass =
-    'h-7 w-9 flex items-center justify-center rounded text-[var(--color-text-secondary)] transition-colors'
+    'flex h-window-control w-window-control items-center justify-center rounded text-secondary transition-colors duration-fast outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-toolbar'
 
   return (
-    <div className="flex items-center ml-1 pl-1 border-l border-[var(--editor-border)]">
+    <div className="ml-1 flex items-center border-l border-border pl-1">
       <button
         type="button"
         onClick={run('minimize')}
         title={t('toolbar.tooltip.minimize')}
         aria-label={t('toolbar.tooltip.minimize')}
-        className={`${buttonClass} hover:bg-[var(--hover-bg)]`}
+        className={`${buttonClass} hover:bg-hover hover:text-foreground`}
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+        <svg
+          className="size-window-control-icon"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+        >
           <path d="M1 6h10" strokeWidth="1.2" />
         </svg>
       </button>
@@ -59,15 +65,25 @@ export function WindowControls() {
         onClick={run('toggleMaximize')}
         title={isMaximized ? t('toolbar.tooltip.restore') : t('toolbar.tooltip.maximize')}
         aria-label={isMaximized ? t('toolbar.tooltip.restore') : t('toolbar.tooltip.maximize')}
-        className={`${buttonClass} hover:bg-[var(--hover-bg)]`}
+        className={`${buttonClass} hover:bg-hover hover:text-foreground`}
       >
         {isMaximized ? (
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+          <svg
+            className="size-window-control-icon"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+          >
             <rect x="2.5" y="4.5" width="7" height="7" strokeWidth="1.2" />
             <path d="M4.5 4.5v-2h7v7h-2" strokeWidth="1.2" />
           </svg>
         ) : (
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+          <svg
+            className="size-window-control-icon"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+          >
             <rect x="1.5" y="1.5" width="9" height="9" strokeWidth="1.2" />
           </svg>
         )}
@@ -79,7 +95,12 @@ export function WindowControls() {
         aria-label={t('toolbar.tooltip.close')}
         className={`${buttonClass} hover:bg-danger hover:text-on-accent`}
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+        <svg
+          className="size-window-control-icon"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+        >
           <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" strokeWidth="1.2" />
         </svg>
       </button>

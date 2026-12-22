@@ -38,12 +38,12 @@ export function InlineNameInput({ level, isDirectory, onSubmit, onCancel }: Inli
 
   return (
     <div
-      className="flex items-center gap-1 px-2 py-1 text-[13px]"
+      className="flex items-center gap-1 px-2 py-1 text-compact"
       style={{ paddingLeft: `${level * 12 + 8}px` }}
     >
       {/* 与树行的展开箭头占位对齐 */}
       <span className="w-4 h-4 flex-shrink-0" />
-      <span className="flex-shrink-0 text-[var(--color-text-secondary)]">
+      <span className="flex-shrink-0 text-secondary">
         <FileIcon type={isDirectory ? 'folder' : 'file'} isSelected={false} />
       </span>
       <TextField

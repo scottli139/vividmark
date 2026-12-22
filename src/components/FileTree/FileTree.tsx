@@ -28,7 +28,7 @@ import { openFolderDialog } from '../../lib/openFolderDialog'
 import { writeClipboardText } from '../../lib/clipboard'
 import { isMacOS } from '../../lib/platform'
 import { confirmDialog, alertDialog } from '../../lib/dialog'
-import { TextField } from '../ui'
+import { IconButton, TextField } from '../ui'
 import { useEditorStore } from '../../stores/editorStore'
 import { ContextMenu, type MenuItem } from '../Menu'
 import { OpenFolderButton } from '../OpenFolderButton'
@@ -379,20 +379,20 @@ export function FileTree({ showMarkdownOnly = true }: FileTreeProps) {
   return (
     <div className="flex flex-col h-full">
       {/* 文件夹标题栏 */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--editor-border)]">
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <span
-          className="text-[11px] font-medium text-[var(--color-text-muted)] uppercase tracking-wider truncate flex-1"
+          className="flex-1 truncate text-2xs font-medium uppercase tracking-wider text-muted"
           title={openedFolder ?? undefined}
         >
           {folderName}
         </span>
-        <button
+        <IconButton
+          size="xs"
           onClick={handleCloseFolder}
-          className="p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)]
-            rounded transition-colors duration-150"
+          aria-label={t('fileTree.closeFolder')}
           title={t('fileTree.closeFolder')}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -400,13 +400,23 @@ export function FileTree({ showMarkdownOnly = true }: FileTreeProps) {
               d="M6 18L18 6M6 6l12 12"
             />
           </svg>
-        </button>
+        </IconButton>
       </div>
 
       {/* 过滤输入框 */}
-      <div className="px-2 py-1.5 border-b border-[var(--editor-border)]">
+      <div className="border-b border-border px-2 py-1.5">
         <TextField
           inputSize="sm"
+          leadingIcon={
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.1 5.1a7.5 7.5 0 0011.55 11.55z"
+              />
+            </svg>
+          }
           type="text"
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
@@ -420,7 +430,7 @@ export function FileTree({ showMarkdownOnly = true }: FileTreeProps) {
         onContextMenu={handleBlankContextMenu}
       >
         {isLoading ? (
-          <div className="p-4 text-center text-[13px] text-[var(--color-text-secondary)]">
+          <div className="p-4 text-center text-compact text-secondary">
             <svg
               className="w-5 h-5 mx-auto mb-2 animate-spin"
               fill="none"
@@ -444,7 +454,7 @@ export function FileTree({ showMarkdownOnly = true }: FileTreeProps) {
             {t('fileTree.loading')}
           </div>
         ) : error ? (
-          <div className="p-4 text-center text-[13px] text-red-500">
+          <div className="p-4 text-center text-compact text-danger">
             <svg
               className="w-5 h-5 mx-auto mb-2"
               fill="none"
@@ -461,7 +471,7 @@ export function FileTree({ showMarkdownOnly = true }: FileTreeProps) {
             {error}
           </div>
         ) : visibleItems.length === 0 && !creating ? (
-          <div className="p-4 text-center text-[13px] text-[var(--color-text-muted)]">
+          <div className="p-4 text-center text-compact text-muted">
             {t(query.trim() ? 'fileTree.noMatches' : 'fileTree.emptyFolder')}
           </div>
         ) : (

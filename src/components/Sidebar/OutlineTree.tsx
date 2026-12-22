@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { OutlineItem, OutlineNode } from '../../lib/outlineUtils'
+import { IconButton } from '../ui'
 
 interface OutlineTreeProps {
   nodes: OutlineNode[]
@@ -46,30 +47,29 @@ function OutlineTreeNode({
         ref={isActive ? activeItemRef : undefined}
         onClick={() => onHeadingClick(node)}
         className={`
-          flex items-center rounded-md border-l-2 text-[13px] transition-colors duration-150
-          py-0.5 pr-1 cursor-pointer
+          flex items-center rounded-md border-l-2 py-0.5 pr-1 text-compact transition-colors duration-fast
+          cursor-pointer
           ${
             isActive
-              ? 'bg-[var(--active-bg)] border-[var(--accent-color)]'
-              : 'border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--hover-bg)] hover:text-[var(--color-text)]'
+              ? 'border-accent bg-active text-foreground'
+              : 'border-transparent text-secondary hover:bg-hover hover:text-foreground'
           }
         `}
         style={{ paddingLeft: `${(node.level - 1) * 12}px` }}
       >
         {hasChildren ? (
-          <button
-            type="button"
+          <IconButton
+            size="xs"
             onClick={(e) => {
               e.stopPropagation()
               onToggle(node.index)
             }}
             aria-label={isCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
             title={isCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
-            className="w-4 h-4 flex-shrink-0 flex items-center justify-center
-              text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            className="flex-shrink-0"
           >
             <svg
-              className={`w-3 h-3 transition-transform duration-150 ${isCollapsed ? '' : 'rotate-90'}`}
+              className={`h-3 w-3 transition-transform duration-fast ${isCollapsed ? '' : 'rotate-90'}`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -77,7 +77,7 @@ function OutlineTreeNode({
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
-          </button>
+          </IconButton>
         ) : (
           // 无子级的项保留同样宽度，文本与有子级的兄弟项对齐
           <span className="w-4 h-4 flex-shrink-0" />

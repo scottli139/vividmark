@@ -1778,3 +1778,27 @@ Tests: 13 cases in fileWatcher.test.ts (all decideWatchAction branches + event-f
 ## 2026-10-18 MkDocs `???` Collapsible Admonitions (Preview/Export)
 
 `src/lib/markdown/collapsibleAdmonitionPlugin.ts` registers an independent markdown-it block rule for `??? type ["title"]`. Content boundaries follow MkDocs's 4-space/tab indentation and recursive block parsing; HTML uses native `<details>` / `<summary>` without an `open` attribute, and content reuses `.admonition-content` and existing type colors. This rule is attached only to the preview/export parser; WYSIWYG adaptation is outside this scope. Unit tests covering default/custom titles, unknown types, nested lists/fenced code, async export, and error markers live in `src/lib/markdown/__tests__/collapsibleAdmonitionPlugin.test.ts`.
+
+## 2026-12-22 Design System Deepening (Tokens, Shared Primitives, Platform Chrome, Guards)
+
+Restructured the lightweight design system (`docs/DESIGN_SYSTEM.md`) around the agent-readable `DESIGN.md` format: overview, token tables, typography hierarchy, layout/density, platform behavior matrix, component specs with states, Do's/Don'ts, iteration guide, and known gaps.
+
+**Tokens (`src/styles/tokens.css`)**:
+
+- Canonical raw semantic tokens now live directly in `:root`/`.dark` (`--app-bg`, `--app-surface`, `--app-toolbar`, `--app-border`, `--text-*`, `--accent-*`, `--hover-bg`, `--active-bg`, `--danger-*`, `--success-color`, `--warning-color`, `--info-color`, `--overlay-color`, `--focus-ring-color`, `--selection-bg`, `--elevation-*`). Every semantic color/elevation token is explicitly defined in both themes.
+- Legacy variables (`--editor-bg`, `--editor-text`, `--editor-border`, `--sidebar-bg`, `--toolbar-bg`, `--color-text*`) are aliases declared once in `:root` and resolve dynamically in `.dark`; `globals.css`, CodeMirror theme injection, and exported site templates keep working unchanged.
+- Tailwind `@theme inline` now maps all semantic colors, typography extras (`text-2xs` 11px, `text-compact` 13px), control heights (`h-control-*`/`w-control-*`), titlebar height (`h-titlebar`), `compact` breakpoint (760px), shadows (`shadow-control`/`shadow-menu`/`shadow-overlay`), and token-backed utilities (`duration-fast`, `pl-titlebar-mac`, `w/h-window-control`, `size-window-control-icon`, `z-menu`/`z-modal`/`z-resize`/`z-lightbox`).
+- Platform chrome tokens: titlebar 48px, macOS traffic-light inset 78px, default caption buttons 36×28 with 12px glyphs, `:root.is-windows` overrides to 46×32 with 10px glyphs, resize handle edge/corner 4/12px, semantic z-index scale.
+- Global base adds tokenized `::selection` and `prefers-reduced-motion: reduce`.
+
+**Primitives (`src/components/ui/`)**:
+
+- `Button`: added `xs` (24px) size and `link` variant; token-backed sizes/utilities.
+- New `IconButton` (required `aria-label`, ghost/secondary/danger variants, xs/sm/md, optional `active`), `TextField.leadingIcon`, `Checkbox`, `Radio`, `SegmentedControl`, `Tabs`.
+- `Modal` now renders through `createPortal(document.body)`, traps Tab/Shift+Tab focus, focuses into the dialog on mount, restores focus on unmount, and keeps the latest `onClose` via ref so rerenders do not reset focus. Business shortcuts remain in callers.
+
+**Migration**: all application chrome now uses semantic Tailwind utilities and shared primitives — App, Toolbar, MoreMenu, WindowControls, WindowResizeHandles, Sidebar, OutlineTree, StatusBar, FileTree/FileTreeItem/InlineNameInput, SettingsDialog, Dialog, AboutDialog, TableDialog, AdmonitionDialog, OpenFolderButton, ImageLightbox toolbar, Menu primitives, and editor chrome. `MoreMenu` now uses `isMacOS()` instead of ad-hoc `navigator.platform`. `App` marks desktop platform roots with `is-macos`/`is-windows`/`is-linux`; only `CodeMirrorEditor` theme objects (CSS variable injection) and domain CSS (`globals.css`) retain raw variables/hex values by design.
+
+**Platform conventions**: preserved macOS native traffic lights/native menu/fused titlebar with 78px inset; Windows frameless custom MenuBar + caption buttons sized per Windows convention (46×32, 10px glyph, danger-red close hover) and resize handles; Linux frameless native menu + compact caption buttons (36×28) and centered title bounded to 50%; browser dev/E2E keeps custom MenuBar without window controls. All platform detection routes through `src/lib/platform.ts`.
+
+**Guards & tests**: `designGuard.test.ts` scans components + `App.tsx` for hex/palette colors, static inline font/color values, arbitrary px/var/hex utilities, component-level `dark:` classes, raw `var(--*)` (allowlist: CodeMirrorEditor), and raw interactive elements (allowlist: `ui/` primitives, Menu primitives, WindowControls, AdmonitionDialog preview). New `designTokens.test.ts` verifies theme mapping references, light/dark parity, legacy alias targets, and Windows token overrides. New unit tests cover IconButton, TextField leading icon, Checkbox, Radio, SegmentedControl, Tabs, and Modal portal/focus trap/restore. `pnpm tsc -b` and `pnpm test:run` pass (83 files / 1195 tests); E2E sidebar tab selectors migrated from `button` to semantic `tab` role (full E2E: 69 passed, 3 skipped).

@@ -43,8 +43,9 @@ describe('AboutDialog', () => {
 
   it('点 overlay 关闭', () => {
     useEditorStore.setState({ isAboutOpen: true })
-    const { container } = render(<AboutDialog />)
-    fireEvent.click(container.firstChild as HTMLElement)
+    render(<AboutDialog />)
+    const overlay = screen.getByRole('dialog', { name: 'VividMark' }).parentElement!
+    fireEvent.click(overlay)
     expect(useEditorStore.getState().isAboutOpen).toBe(false)
   })
 })

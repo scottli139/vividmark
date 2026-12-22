@@ -113,7 +113,8 @@
     "words": "Words:",
     "chars": "Chars:",
     "stats": "Statistics",
-    "removeFromRecent": "Remove from List"
+    "removeFromRecent": "Remove from List",
+    "tabs": "Sidebar views"
   },
   "statusBar": {
     "words": "Words: {{count}}",

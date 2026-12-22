@@ -113,7 +113,8 @@
     "words": "字数：",
     "chars": "字符：",
     "stats": "统计",
-    "removeFromRecent": "从列表移除"
+    "removeFromRecent": "从列表移除",
+    "tabs": "侧栏视图"
   },
   "statusBar": {
     "words": "字数：{{count}}",

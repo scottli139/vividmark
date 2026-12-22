@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { IconButton } from './ui'
 import {
   IMAGE_VIEWER_EVENT,
   clampScale,
@@ -251,15 +252,19 @@ export function ImageLightbox() {
         <div ref={contentRef} className="image-lightbox-content" />
       </div>
 
-      <div className="image-lightbox-toolbar">
-        <span className="image-lightbox-scale">{scalePercent}%</span>
-        <button
-          type="button"
+      <div className="image-lightbox-toolbar absolute right-4 top-4 flex items-center gap-0.5 rounded-lg border border-border bg-background p-1 shadow-menu">
+        <span className="image-lightbox-scale min-w-13 px-1.5 text-center text-xs text-secondary tabular-nums select-none">
+          {scalePercent}%
+        </span>
+        <IconButton
+          size="md"
+          variant="ghost"
           onClick={() => zoomBy(1 / ZOOM_STEP)}
           title={t('imageViewer.zoomOut')}
           aria-label={t('imageViewer.zoomOut')}
         >
           <svg
+            className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -269,14 +274,16 @@ export function ImageLightbox() {
             <circle cx="11" cy="11" r="7" />
             <path d="M21 21l-4.5-4.5M8 11h6" />
           </svg>
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
           onClick={() => zoomBy(ZOOM_STEP)}
           title={t('imageViewer.zoomIn')}
           aria-label={t('imageViewer.zoomIn')}
         >
           <svg
+            className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -286,14 +293,16 @@ export function ImageLightbox() {
             <circle cx="11" cy="11" r="7" />
             <path d="M21 21l-4.5-4.5M11 8v6M8 11h6" />
           </svg>
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
           onClick={resetView}
           title={t('imageViewer.reset')}
           aria-label={t('imageViewer.reset')}
         >
           <svg
+            className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -304,14 +313,16 @@ export function ImageLightbox() {
             <path d="M3 12a9 9 0 1 0 2.6-6.3L3 8" />
             <path d="M3 3v5h5" />
           </svg>
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          size="md"
+          variant="ghost"
           onClick={close}
           title={t('imageViewer.close')}
           aria-label={t('imageViewer.close')}
         >
           <svg
+            className="h-4 w-4"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -320,7 +331,7 @@ export function ImageLightbox() {
           >
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
-        </button>
+        </IconButton>
       </div>
     </div>
   )

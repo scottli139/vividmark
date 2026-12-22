@@ -16,8 +16,12 @@ describe('TextField', () => {
 
   it('provides a compact size', () => {
     render(<TextField inputSize="sm" aria-label="Filter" />)
-    expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveClass(
-      'h-[var(--control-height-sm)]'
-    )
+    expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveClass('h-control-sm')
+  })
+
+  it('renders a leading icon inside the field wrapper', () => {
+    render(<TextField leadingIcon={<svg data-testid="leading-icon" />} aria-label="Filter files" />)
+    expect(screen.getByTestId('leading-icon')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Filter files' })).toHaveClass('pl-7')
   })
 })

@@ -97,6 +97,7 @@ vi.mock('react-i18next', () => ({
         'imageViewer.reset': 'Reset zoom',
         'imageViewer.close': 'Close',
         'sidebar.files': 'Files',
+        'sidebar.tabs': 'Sidebar views',
         'sidebar.recentFiles': 'Recent Files',
         'sidebar.outline': 'Outline',
         'sidebar.clear': 'Clear',

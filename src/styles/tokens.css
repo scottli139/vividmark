@@ -2,58 +2,138 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tailwind theme mapping. Raw values live in :root / .dark below; components
+   consume these semantic utilities instead of referencing raw CSS variables. */
 @theme inline {
-  --color-background: var(--editor-bg);
-  --color-surface: var(--sidebar-bg);
-  --color-toolbar: var(--toolbar-bg);
-  --color-border: var(--editor-border);
+  --color-background: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-toolbar: var(--app-toolbar);
+  --color-border: var(--app-border);
+  --color-border-strong: var(--app-border-strong);
   --color-foreground: var(--text-primary);
-  --color-secondary: var(--color-text-secondary);
-  --color-muted: var(--color-text-muted);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
   --color-accent: var(--accent-color);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-hover: var(--hover-bg);
   --color-active: var(--active-bg);
   --color-danger: var(--danger-color);
   --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success-color);
+  --color-warning: var(--warning-color);
+  --color-info: var(--info-color);
   --color-overlay: var(--overlay-color);
+  --color-focus: var(--focus-ring-color);
+  --color-selection: var(--selection-bg);
+
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
+
+  --text-2xs: var(--font-size-11);
+  --text-2xs--line-height: 1.5;
+  --text-compact: var(--font-size-13);
+  --text-compact--line-height: 1.5;
+
+  --spacing-control-xs: var(--control-height-xs);
+  --spacing-control-sm: var(--control-height-sm);
+  --spacing-control-md: var(--control-height-md);
+  --spacing-control-lg: var(--control-height-lg);
+  --spacing-titlebar: var(--titlebar-height);
+
+  --breakpoint-compact: 760px;
+
   --radius-xs: var(--radius-2);
   --radius-sm: var(--radius-4);
   --radius-md: var(--radius-6);
   --radius-lg: var(--radius-8);
   --radius-xl: var(--radius-10);
-  --shadow-overlay: var(--shadow-modal);
+
+  --shadow-control: var(--elevation-control);
+  --shadow-menu: var(--elevation-menu);
+  --shadow-overlay: var(--elevation-modal);
+}
+
+/* Token-backed utilities for values Tailwind does not map directly. */
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-normal {
+  transition-duration: var(--duration-normal);
+}
+@utility pl-titlebar-mac {
+  padding-left: var(--titlebar-mac-inset);
+}
+@utility w-window-control {
+  width: var(--window-control-width);
+}
+@utility h-window-control {
+  height: var(--window-control-height);
+}
+@utility size-window-control-icon {
+  width: var(--window-control-icon-size);
+  height: var(--window-control-icon-size);
+}
+@utility z-menu {
+  z-index: var(--z-menu);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+@utility z-lightbox {
+  z-index: var(--z-lightbox);
+}
+@utility z-resize {
+  z-index: var(--z-resize);
 }
 
 :root {
-  --editor-bg: #ffffff;
-  --editor-text: #1a1a1a;
-  --editor-border: #e5e5e5;
-  --sidebar-bg: #f8f8f8;
-  --toolbar-bg: #fafafa;
+  color-scheme: light;
+
+  /* Semantic palette — light */
+  --app-bg: #ffffff;
+  --app-surface: #f8f8f8;
+  --app-toolbar: #fafafa;
+  --app-border: #e5e5e5;
+  --app-border-strong: #d1d5db;
+  --text-primary: #1a1a1a;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
   --accent-color: #0066cc;
   --accent-hover: #0057b3;
+  --accent-soft: rgb(0 102 204 / 15%);
   --on-accent: #ffffff;
-  --danger-color: #e81123;
-  --danger-hover: #c90e1e;
-  --overlay-color: rgb(0 0 0 / 50%);
-  --text-primary: var(--editor-text);
-  --text-secondary: #6b7280;
-  --color-text: var(--editor-text);
-  --color-text-secondary: #6b7280;
-  --color-text-muted: #9ca3af;
   --hover-bg: #e5e7eb;
   --active-bg: #ffffff;
+  --danger-color: #e81123;
+  --danger-hover: #c90e1e;
+  --danger-soft: rgb(232 17 35 / 12%);
+  --success-color: #1a7f37;
+  --warning-color: #9a6700;
+  --info-color: #0969da;
+  --overlay-color: rgb(0 0 0 / 50%);
+  --focus-ring-color: #0066cc;
+  --selection-bg: rgb(0 102 204 / 20%);
   --mark-bg: #fff3a3;
   --mark-text: #1a1a1a;
+
+  /* Legacy aliases (kept for globals.css, editor themes, and exported sites) */
+  --editor-bg: var(--app-bg);
+  --editor-text: var(--text-primary);
+  --editor-border: var(--app-border);
+  --sidebar-bg: var(--app-surface);
+  --toolbar-bg: var(--app-toolbar);
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
 
   --font-ui:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
     'Noto Sans CJK SC', 'Source Han Sans SC', 'Noto Sans', 'DejaVu Sans', sans-serif;
   --font-code: 'Courier New', 'Courier', 'Noto Sans Mono CJK SC', 'DejaVu Sans Mono', monospace;
+  --font-size-11: 11px;
   --font-size-10: 10px;
   --font-size-12: 12px;
   --font-size-13: 13px;
@@ -74,31 +154,69 @@
   --radius-6: 6px;
   --radius-8: 8px;
   --radius-10: 10px;
+  --control-height-xs: 24px;
   --control-height-sm: 28px;
   --control-height-md: 32px;
   --control-height-lg: 36px;
   --duration-fast: 150ms;
   --duration-normal: 200ms;
-  --shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%);
+
+  /* Elevation — light */
+  --elevation-control: 0 1px 2px rgb(0 0 0 / 10%);
+  --elevation-menu: 0 4px 12px rgb(0 0 0 / 15%);
+  --elevation-modal: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%);
+
+  /* Window chrome & layering. Platform-specific overrides live below. */
+  --titlebar-height: 48px;
+  --titlebar-mac-inset: 78px;
+  --window-control-width: 36px;
+  --window-control-height: 28px;
+  --window-control-icon-size: 12px;
+  --resize-handle-edge: 4px;
+  --resize-handle-corner: 12px;
+  --z-resize: 40;
+  --z-menu: 50;
+  --z-modal: 50;
+  --z-lightbox: 60;
 }
 
 .dark {
-  --editor-bg: #1a1a1a;
-  --editor-text: #e5e5e5;
-  --editor-border: #333333;
-  --sidebar-bg: #141414;
-  --toolbar-bg: #1f1f1f;
+  color-scheme: dark;
+
+  --app-bg: #1a1a1a;
+  --app-surface: #141414;
+  --app-toolbar: #1f1f1f;
+  --app-border: #333333;
+  --app-border-strong: #4a4a4a;
+  --text-primary: #e5e5e5;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
   --accent-color: #4da6ff;
   --accent-hover: #66b5ff;
-  --danger-hover: #f03444;
-  --text-primary: var(--editor-text);
-  --text-secondary: #9ca3af;
-  --color-text: var(--editor-text);
-  --color-text-secondary: #9ca3af;
-  --color-text-muted: #6b7280;
+  --accent-soft: rgb(77 166 255 / 18%);
+  --on-accent: #ffffff;
   --hover-bg: #2c3846;
   --active-bg: #374151;
+  --danger-color: #e81123;
+  --danger-hover: #f03444;
+  --danger-soft: rgb(232 17 35 / 20%);
+  --success-color: #3fb950;
+  --warning-color: #d4a72c;
+  --info-color: #58a6ff;
+  --overlay-color: rgb(0 0 0 / 50%);
+  --focus-ring-color: #4da6ff;
+  --selection-bg: rgb(77 166 255 / 25%);
   --mark-bg: #7c6408;
   --mark-text: #f5f5f5;
-  --shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 40%), 0 8px 10px -6px rgb(0 0 0 / 40%);
+
+  --elevation-control: 0 1px 2px rgb(0 0 0 / 30%);
+  --elevation-menu: 0 4px 16px rgb(0 0 0 / 40%);
+  --elevation-modal: 0 20px 25px -5px rgb(0 0 0 / 40%), 0 8px 10px -6px rgb(0 0 0 / 40%);
+}
+
+/* Windows caption-button convention (46x32, 10px glyph). Linux/others use the compact default. */
+:root.is-windows {
+  --window-control-width: 46px;
+  --window-control-height: 32px;
+  --window-control-icon-size: 10px;
 }

@@ -20,4 +20,45 @@ describe('Modal', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+
+  it('renders through a portal on document.body', () => {
+    const { container } = render(
+      <Modal onClose={() => {}} aria-label="Portal">
+        <button type="button">Action</button>
+      </Modal>
+    )
+
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByRole('dialog', { name: 'Portal' })).toHaveAttribute('aria-modal', 'true')
+  })
+
+  it('traps Tab focus inside the dialog and restores focus on unmount', () => {
+    const opener = document.createElement('button')
+    opener.textContent = 'Open'
+    document.body.appendChild(opener)
+    opener.focus()
+
+    const { unmount } = render(
+      <Modal onClose={() => {}} aria-label="Focus">
+        <button type="button">First</button>
+        <button type="button">Last</button>
+      </Modal>
+    )
+
+    const first = screen.getByRole('button', { name: 'First' })
+    const last = screen.getByRole('button', { name: 'Last' })
+    expect(first).toHaveFocus()
+
+    last.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(first).toHaveFocus()
+
+    first.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(last).toHaveFocus()
+
+    unmount()
+    expect(opener).toHaveFocus()
+    opener.remove()
+  })
 })

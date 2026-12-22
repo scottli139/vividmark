@@ -23,6 +23,6 @@ describe('Button', () => {
 
     const button = screen.getByRole('button', { name: 'Add' })
     expect(button).toBeDisabled()
-    expect(button).toHaveClass('border-border', 'w-[var(--control-height-md)]')
+    expect(button).toHaveClass('border-border', 'w-control-md')
   })
 })

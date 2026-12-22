@@ -45,9 +45,9 @@ export function AboutDialog() {
       <p className="mt-1 text-sm text-secondary">{t('about.version', { version })}</p>
       <p className="mt-4 text-xs text-secondary">{t('about.copyright')}</p>
       <p className="mt-1 text-xs text-secondary">{t('about.license')}</p>
-      <button onClick={handleWebsite} className="mt-4 text-sm text-accent hover:underline">
+      <Button variant="link" onClick={handleWebsite} className="mt-4">
         {t('about.website')}
-      </button>
+      </Button>
       <div className="mt-5">
         <Button variant="secondary" onClick={() => setAboutOpen(false)}>
           {t('dialog.close')}

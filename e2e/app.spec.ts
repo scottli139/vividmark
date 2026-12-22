@@ -30,7 +30,7 @@ test.describe('VividMark Application', () => {
 
   test('should toggle sidebar', async ({ page }) => {
     // Sidebar should be visible by default（以「大纲」tab 作为侧栏可见性标志）
-    const outlineTab = page.getByRole('button', { name: 'Outline', exact: true })
+    const outlineTab = page.getByRole('tab', { name: 'Outline', exact: true })
     await expect(outlineTab).toBeVisible()
 
     // Click sidebar toggle

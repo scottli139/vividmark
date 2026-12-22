@@ -23,7 +23,7 @@ import {
 import { useMemo, useCallback, useEffect, useRef, useState } from 'react'
 import { FileTree } from '../FileTree'
 import { OpenFolderButton } from '../OpenFolderButton'
-import { TextField } from '../ui'
+import { Button, Tabs, TextField } from '../ui'
 import { OutlineTree } from './OutlineTree'
 import { useResizable } from '../../hooks/useResizable'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -182,42 +182,26 @@ export function Sidebar() {
     )
   }, [])
 
+  const tabOptions = [
+    { value: 'files' as const, label: t('sidebar.files') },
+    { value: 'outline' as const, label: t('sidebar.outline') },
+  ]
+
   if (!showSidebar) return null
 
   return (
     <div
-      className="border-r border-[var(--editor-border)] bg-[var(--sidebar-bg)] flex flex-col relative"
+      className="relative flex flex-col border-r border-border bg-surface"
       style={{ width: `${width}px`, minWidth: `${width}px` }}
     >
       {/* 标签页切换 */}
-      <div className="flex border-b border-[var(--editor-border)]">
-        <button
-          onClick={() => setSidebarTab('files')}
-          className={`
-            flex-1 px-3 py-2.5 text-xs font-medium transition-colors duration-150
-            ${
-              sidebarTab === 'files'
-                ? 'text-[var(--accent-color)] border-b-2 border-[var(--accent-color)]'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
-            }
-          `}
-        >
-          {t('sidebar.files')}
-        </button>
-        <button
-          onClick={() => setSidebarTab('outline')}
-          className={`
-            flex-1 px-3 py-2.5 text-xs font-medium transition-colors duration-150
-            ${
-              sidebarTab === 'outline'
-                ? 'text-[var(--accent-color)] border-b-2 border-[var(--accent-color)]'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
-            }
-          `}
-        >
-          {t('sidebar.outline')}
-        </button>
-      </div>
+      <Tabs
+        options={tabOptions}
+        value={sidebarTab}
+        onChange={setSidebarTab}
+        aria-label={t('sidebar.tabs')}
+        className="border-b border-border"
+      />
 
       {/* 内容区域 */}
       <div className="flex-1 overflow-hidden flex flex-col">
@@ -225,9 +209,7 @@ export function Sidebar() {
           // 大纲视图
           <div className="p-3 flex-1 overflow-y-auto overflow-x-hidden">
             {headings.length === 0 ? (
-              <div className="text-[13px] text-[var(--color-text-muted)] italic">
-                {t('sidebar.noHeadings')}
-              </div>
+              <div className="text-compact italic text-muted">{t('sidebar.noHeadings')}</div>
             ) : (
               <OutlineTree
                 nodes={outlineTree}
@@ -250,47 +232,44 @@ export function Sidebar() {
             </div>
 
             <div className="flex items-center justify-between mb-2 px-1">
-              <h3 className="text-[11px] font-medium text-[var(--color-text-muted)] uppercase tracking-wider">
+              <h3 className="text-2xs font-medium uppercase tracking-wider text-muted">
                 {t('sidebar.recentFiles')}
               </h3>
               {recentFiles.length > 0 && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={clearRecentFiles}
-                  className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                   title={t('sidebar.clearTooltip')}
                 >
                   {t('sidebar.clear')}
-                </button>
+                </Button>
               )}
             </div>
 
             {recentFiles.length > 0 && (
               <div className="relative mb-2">
-                <svg
-                  className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)] pointer-events-none"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.1 5.1a7.5 7.5 0 0011.55 11.55z"
-                  />
-                </svg>
                 <TextField
+                  leadingIcon={
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.1 5.1a7.5 7.5 0 0011.55 11.55z"
+                      />
+                    </svg>
+                  }
                   type="text"
                   value={recentFilter}
                   onChange={(e) => setRecentFilter(e.target.value)}
                   placeholder={t('sidebar.filterRecent')}
-                  className="pl-7 pr-2 text-[13px]"
                 />
               </div>
             )}
 
             {filteredRecentFiles.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 text-[var(--color-text-muted)]">
+              <div className="flex flex-col items-center justify-center py-10 text-muted">
                 <svg
                   className="w-8 h-8 mb-2 opacity-40"
                   fill="none"
@@ -304,7 +283,7 @@ export function Sidebar() {
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                   />
                 </svg>
-                <div className="text-[13px]">{t('sidebar.noRecentFiles')}</div>
+                <div className="text-compact">{t('sidebar.noRecentFiles')}</div>
               </div>
             ) : (
               <ul className="space-y-0.5">
@@ -313,11 +292,11 @@ export function Sidebar() {
                     key={file.path}
                     onClick={() => handleRecentFileClick(file)}
                     onContextMenu={(e) => openRecentMenu(e, file)}
-                    className="text-[13px] text-[var(--color-text-secondary)] hover:bg-[var(--hover-bg)] hover:text-[var(--color-text)] cursor-pointer rounded-md px-2 py-1.5 flex items-center gap-1.5 transition-colors duration-100"
+                    className="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-compact text-secondary transition-colors duration-fast hover:bg-hover hover:text-foreground"
                     title={file.path}
                   >
                     <svg
-                      className="w-3.5 h-3.5 flex-shrink-0 text-[var(--color-text-muted)]"
+                      className="h-3.5 w-3.5 flex-shrink-0 text-muted"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -354,8 +333,8 @@ export function Sidebar() {
         onMouseDown={handleMouseDown}
         className={`
           absolute right-0 top-0 bottom-0 w-1 cursor-col-resize
-          hover:bg-[var(--accent-color)] hover:opacity-50
-          ${isResizing ? 'bg-[var(--accent-color)] opacity-50' : 'bg-transparent'}
+          hover:bg-accent hover:opacity-50
+          ${isResizing ? 'bg-accent opacity-50' : 'bg-transparent'}
         `}
         title={t('sidebar.dragToResize')}
       />

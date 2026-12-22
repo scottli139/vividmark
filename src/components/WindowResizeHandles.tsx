@@ -84,7 +84,7 @@ export function WindowResizeHandles() {
           key={h.dir}
           data-resize-direction={h.dir}
           onMouseDown={startResize(h.dir)}
-          className={`absolute z-40 ${h.className}`}
+          className={`absolute z-resize ${h.className}`}
         />
       ))}
     </>

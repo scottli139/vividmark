@@ -113,7 +113,7 @@ export function TableDialog({ isOpen, onClose, onInsert }: TableDialogProps) {
           <label className="mb-2 block text-sm font-medium text-secondary">
             {t('dialog.preview')}
           </label>
-          <div className="overflow-x-auto rounded bg-[var(--editor-border)]/20 p-3">
+          <div className="overflow-x-auto rounded bg-border/20 p-3">
             <TablePreview rows={rows} cols={cols} />
           </div>
         </div>
@@ -137,14 +137,11 @@ function TablePreview({ rows, cols }: { rows: number; cols: number }) {
   const { t } = useTranslation()
 
   return (
-    <table className="w-full text-xs text-[var(--text-secondary)]">
+    <table className="w-full text-xs text-secondary">
       <thead>
         <tr>
           {Array.from({ length: cols }, (_, i) => (
-            <th
-              key={`h-${i}`}
-              className="border border-[var(--editor-border)] p-1 bg-[var(--editor-border)]/30"
-            >
+            <th key={`h-${i}`} className="border border-border bg-border/30 p-1">
               {t('dialog.colHeader', { number: i + 1 })}
             </th>
           ))}
@@ -154,7 +151,7 @@ function TablePreview({ rows, cols }: { rows: number; cols: number }) {
         {Array.from({ length: rows }, (_, r) => (
           <tr key={`r-${r}`}>
             {Array.from({ length: cols }, (_, c) => (
-              <td key={`c-${r}-${c}`} className="border border-[var(--editor-border)] p-1">
+              <td key={`c-${r}-${c}`} className="border border-border p-1">
                 &nbsp;
               </td>
             ))}

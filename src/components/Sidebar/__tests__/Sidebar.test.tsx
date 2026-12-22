@@ -419,7 +419,7 @@ describe('Sidebar', () => {
 
       // Outline tab should be active
       const outlineTab = screen.getByText('Outline')
-      expect(outlineTab).toHaveClass('text-[var(--accent-color)]')
+      expect(outlineTab).toHaveClass('text-accent')
 
       // Outline content should be visible
       expect(screen.getByText('Heading 1')).toBeInTheDocument()
@@ -433,7 +433,7 @@ describe('Sidebar', () => {
 
       // Files tab should be active and persisted to store
       expect(useEditorStore.getState().sidebarTab).toBe('files')
-      expect(filesTab).toHaveClass('text-[var(--accent-color)]')
+      expect(filesTab).toHaveClass('text-accent')
 
       // 未打开文件夹时显示最近文件区块
       expect(screen.getByText('Recent Files')).toBeInTheDocument()
@@ -457,7 +457,7 @@ describe('Sidebar', () => {
 
       // Outline tab should be active and persisted to store
       expect(useEditorStore.getState().sidebarTab).toBe('outline')
-      expect(outlineTab).toHaveClass('text-[var(--accent-color)]')
+      expect(outlineTab).toHaveClass('text-accent')
 
       // Outline content should be visible
       expect(screen.getByText('Heading 1')).toBeInTheDocument()
@@ -547,16 +547,16 @@ describe('Sidebar', () => {
       render(<Sidebar />)
 
       // cursorLine=1 → Heading 1 高亮
-      expect(rowOf('Heading 1')).toHaveClass('bg-[var(--active-bg)]')
-      expect(rowOf('Heading 2')).not.toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('Heading 1')).toHaveClass('bg-active')
+      expect(rowOf('Heading 2')).not.toHaveClass('bg-active')
 
       act(() => {
         useEditorStore.getState().setCursorPosition(5, 1)
       })
 
-      expect(rowOf('Heading 1')).not.toHaveClass('bg-[var(--active-bg)]')
-      expect(rowOf('Heading 2')).toHaveClass('bg-[var(--active-bg)]')
-      expect(rowOf('Heading 2')).toHaveClass('border-[var(--accent-color)]')
+      expect(rowOf('Heading 1')).not.toHaveClass('bg-active')
+      expect(rowOf('Heading 2')).toHaveClass('bg-active')
+      expect(rowOf('Heading 2')).toHaveClass('border-accent')
     })
 
     it('should not highlight when cursor is before the first heading', () => {
@@ -567,24 +567,24 @@ describe('Sidebar', () => {
         useEditorStore.getState().setCursorPosition(1, 1)
       })
 
-      expect(rowOf('H1')).not.toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('H1')).not.toHaveClass('bg-active')
     })
 
     it('should follow activeHeadingIndex in wysiwyg mode', () => {
       useEditorStore.setState({ viewMode: 'wysiwyg' })
       render(<Sidebar />)
 
-      expect(rowOf('Heading 1')).not.toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('Heading 1')).not.toHaveClass('bg-active')
 
       act(() => {
         useEditorStore.getState().setActiveHeadingIndex(1)
       })
-      expect(rowOf('Heading 2')).toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('Heading 2')).toHaveClass('bg-active')
 
       act(() => {
         useEditorStore.getState().setActiveHeadingIndex(null)
       })
-      expect(rowOf('Heading 2')).not.toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('Heading 2')).not.toHaveClass('bg-active')
     })
 
     it('should not highlight in preview mode', () => {
@@ -595,8 +595,8 @@ describe('Sidebar', () => {
         useEditorStore.getState().setCursorPosition(5, 1)
       })
 
-      expect(rowOf('Heading 1')).not.toHaveClass('bg-[var(--active-bg)]')
-      expect(rowOf('Heading 2')).not.toHaveClass('bg-[var(--active-bg)]')
+      expect(rowOf('Heading 1')).not.toHaveClass('bg-active')
+      expect(rowOf('Heading 2')).not.toHaveClass('bg-active')
     })
 
     it('should scroll the active item into view when the highlight changes', () => {

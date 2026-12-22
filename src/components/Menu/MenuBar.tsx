@@ -82,8 +82,8 @@ export function MenuBar() {
             onMouseEnter={() => {
               if (openId !== null && openId !== menu.id) setOpenId(menu.id)
             }}
-            className={`px-2.5 py-1 text-sm rounded-md transition-colors text-[var(--color-text-secondary)] hover:bg-[var(--hover-bg)] ${
-              openId === menu.id ? 'bg-[var(--hover-bg)] text-[var(--color-text)]' : ''
+            className={`rounded-md px-2.5 py-1 text-sm text-secondary transition-colors duration-fast hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              openId === menu.id ? 'bg-hover text-foreground' : ''
             }`}
           >
             {menu.label}

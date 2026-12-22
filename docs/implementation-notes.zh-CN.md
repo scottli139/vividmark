@@ -1799,3 +1799,27 @@ App.tsx 三个 init（initNativeMenu/initOpenWith/initWindowManager）原为「a
 ## 2026-10-18 MkDocs `???` 可折叠提示框（预览/导出）
 
 `src/lib/markdown/collapsibleAdmonitionPlugin.ts` 为 `??? type ["title"]` 注册独立 markdown-it 块级规则。内容边界沿用 MkDocs 的 4 空格/tab 缩进和递归块级解析，HTML 使用未带 `open` 属性的原生 `<details>` / `<summary>`，内容复用 `.admonition-content` 与现有类型配色。该规则只挂在预览/导出解析器；WYSIWYG 适配不在本次范围。覆盖默认/自定义标题、未知类型、嵌套列表/围栏代码、异步导出和错误标记的单测位于 `src/lib/markdown/__tests__/collapsibleAdmonitionPlugin.test.ts`。
+
+## 2026-12-22 设计系统深化（Token、通用原语、平台窗口外观与守卫）
+
+按面向 Agent 的 `DESIGN.md` 结构重构轻量设计系统文档（`docs/DESIGN_SYSTEM.md`）：概览、Token 表、排版层级、布局/密度、平台行为矩阵、组件规格与状态、Do/Don't、迭代指南与已知缺口。
+
+**Token（`src/styles/tokens.css`）**：
+
+- 规范化原始语义 Token 直接定义在 `:root`/`.dark`（`--app-bg`、`--app-surface`、`--app-toolbar`、`--app-border`、`--text-*`、`--accent-*`、`--hover-bg`、`--active-bg`、`--danger-*`、`--success-color`、`--warning-color`、`--info-color`、`--overlay-color`、`--focus-ring-color`、`--selection-bg`、`--elevation-*`）。所有语义颜色与阴影 Token 在两个主题中都显式定义。
+- 旧变量（`--editor-bg`、`--editor-text`、`--editor-border`、`--sidebar-bg`、`--toolbar-bg`、`--color-text*`）仅在 `:root` 声明为别名并在 `.dark` 中动态解析；`globals.css`、CodeMirror 主题注入与导出站点模板无需改动即可继续工作。
+- Tailwind `@theme inline` 现映射全部语义颜色、扩展字号（`text-2xs` 11px、`text-compact` 13px）、控件高度（`h-control-*`/`w-control-*`）、标题栏高度（`h-titlebar`）、`compact` 断点（760px）、阴影（`shadow-control`/`shadow-menu`/`shadow-overlay`）以及 Token 工具类（`duration-fast`、`pl-titlebar-mac`、`w/h-window-control`、`size-window-control-icon`、`z-menu`/`z-modal`/`z-resize`/`z-lightbox`）。
+- 平台窗口 Token：标题栏 48px、macOS 红绿灯留白 78px、默认标题栏按钮 36×28 配 12px 图标、`:root.is-windows` 覆盖为 46×32 配 10px 图标、缩放手柄边/角 4/12px、语义 z-index 层级。
+- 全局基础样式新增 Token 化的 `::selection` 与 `prefers-reduced-motion: reduce`。
+
+**通用原语（`src/components/ui/`）**：
+
+- `Button`：新增 `xs`（24px）尺寸与 `link` 变体；尺寸/过渡改用 Token 工具类。
+- 新增 `IconButton`（强制 `aria-label`，ghost/secondary/danger 变体，xs/sm/md，可选 `active`）、`TextField.leadingIcon`、`Checkbox`、`Radio`、`SegmentedControl`、`Tabs`。
+- `Modal` 改为 `createPortal(document.body)`，实现 Tab/Shift+Tab 焦点陷阱、打开时聚焦对话框、卸载时恢复焦点，并通过 ref 保持最新 `onClose`，避免重渲染重置焦点。业务快捷键仍由调用方处理。
+
+**迁移**：全部应用界面改用语义 Tailwind 工具类与共享原语——App、Toolbar、MoreMenu、WindowControls、WindowResizeHandles、Sidebar、OutlineTree、StatusBar、FileTree/FileTreeItem/InlineNameInput、SettingsDialog、Dialog、AboutDialog、TableDialog、AdmonitionDialog、OpenFolderButton、ImageLightbox 工具栏、菜单原语与编辑器外壳。`MoreMenu` 改用 `isMacOS()` 而非临时读取 `navigator.platform`。`App` 为桌面平台根元素添加 `is-macos`/`is-windows`/`is-linux`；仅 `CodeMirrorEditor` 主题对象（注入 CSS 变量）与领域 CSS（`globals.css`）按设计保留原始变量/hex。
+
+**平台习惯**：保留 macOS 原生红绿灯/原生菜单/融合标题栏与 78px 留白；Windows 无边框自绘菜单栏 + 按 Windows 习惯的标题栏按钮（46×32、10px 图标、关闭悬停危险红）与缩放手柄；Linux 无边框原生菜单 + 紧凑标题栏按钮（36×28）且居中标题限制 50%；浏览器 dev/E2E 使用自绘菜单栏、不渲染窗口控制。所有平台探测统一经 `src/lib/platform.ts`。
+
+**守卫与测试**：`designGuard.test.ts` 扫描组件与 `App.tsx`，拦截 hex/调色板色、静态内联字体/颜色、任意 px/var/hex 值、组件级 `dark:` 类、原始 `var(--*)`（白名单：CodeMirrorEditor）与原生交互元素（白名单：`ui/` 原语、菜单原语、WindowControls、AdmonitionDialog 预览）。新增 `designTokens.test.ts` 校验主题映射引用、亮暗对等、旧别名目标与 Windows Token 覆盖。新增单元测试覆盖 IconButton、TextField 前置图标、Checkbox、Radio、SegmentedControl、Tabs 与 Modal portal/焦点陷阱/焦点恢复。`pnpm tsc -b` 与 `pnpm test:run` 全部通过（83 文件 / 1195 测试）；E2E 侧栏标签选择器由 `button` 迁移为语义化 `tab`（完整 E2E：69 通过，3 跳过）。

@@ -78,8 +78,8 @@ export function Toolbar() {
   return (
     <div
       data-tauri-drag-region
-      className={`h-12 flex items-center justify-between px-3 border-b border-[var(--editor-border)] bg-[var(--toolbar-bg)] ${
-        macFusion ? 'pl-[78px]' : ''
+      className={`flex h-titlebar items-center justify-between border-b border-border bg-toolbar px-3 ${
+        macFusion ? 'pl-titlebar-mac' : ''
       }`}
     >
       {/* 左侧 - 占位（macOS：与右侧 ⋮ 按钮同宽；Linux：与右侧按钮组等宽保持标题居中）；
@@ -94,7 +94,7 @@ export function Toolbar() {
       {/* macOS/Linux/Windows 自绘文件名（弹性占位 + 截断防重叠，窄窗口隐藏） */}
       {(macFusion || frameless) && (
         <div
-          className={`min-w-0 truncate text-center text-xs font-medium text-[var(--color-text-secondary)] pointer-events-none select-none hidden min-[760px]:block ${
+          className={`pointer-events-none hidden min-w-0 truncate text-center text-xs font-medium text-secondary select-none compact:block ${
             linuxFrameless ? 'max-w-[50%]' : 'flex-1'
           }`}
         >

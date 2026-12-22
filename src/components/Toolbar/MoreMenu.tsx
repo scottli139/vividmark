@@ -5,6 +5,7 @@ import type { MenuItem } from '../Menu'
 import { useEditorStore } from '../../stores/editorStore'
 import { availableLanguages, type Language } from '../../i18n'
 import type { ThemeMode } from '../../lib/theme'
+import { isMacOS } from '../../lib/platform'
 
 const THEME_MODES: ThemeMode[] = ['light', 'dark', 'system']
 
@@ -22,10 +23,7 @@ export function MoreMenu() {
     setSettingsOpen,
   } = useEditorStore()
 
-  // 检测是否为 Mac
-  const isMac =
-    typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0
-  const cmdKey = isMac ? 'Cmd' : 'Ctrl'
+  const cmdKey = isMacOS() ? 'Cmd' : 'Ctrl'
 
   const handleLanguageChange = useCallback(
     (lang: Language) => {

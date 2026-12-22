@@ -212,6 +212,22 @@ body {
   line-height: 1.6;
 }
 
+::selection {
+  background-color: var(--selection-bg);
+}
+
+/* 尊重系统减少动态效果设置（macOS/Windows/Linux 通用） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Markdown 渲染样式 */
 .markdown-body {
   max-width: 800px;
@@ -1251,7 +1267,7 @@ details.admonition > summary.admonition-title {
 .image-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-lightbox);
   background: rgba(0, 0, 0, 0.7);
   outline: none;
 }
@@ -1286,54 +1302,6 @@ details.admonition > summary.admonition-title {
 .image-lightbox-content svg,
 .image-lightbox-content img {
   display: block;
-}
-
-.image-lightbox-toolbar {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  background-color: var(--editor-bg);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-}
-
-.image-lightbox-toolbar button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.image-lightbox-toolbar button:hover {
-  background-color: var(--hover-bg);
-  color: var(--text-primary);
-}
-
-.image-lightbox-toolbar button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.image-lightbox-scale {
-  min-width: 52px;
-  padding: 0 6px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  user-select: none;
 }
 
 /* WYSIWYG 图表块/图片节点的放大查看按钮（hover 显形，同 code-block-lang 模式） */

@@ -106,7 +106,7 @@ test.describe('Menu Bar', () => {
   })
 
   test('Ctrl+Shift+B toggles sidebar via keyboard', async ({ page }) => {
-    const outlineTab = page.getByRole('button', { name: 'Outline', exact: true })
+    const outlineTab = page.getByRole('tab', { name: 'Outline', exact: true })
     await expect(outlineTab).toBeVisible()
 
     await page.keyboard.press('ControlOrMeta+Shift+B')

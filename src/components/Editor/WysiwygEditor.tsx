@@ -20,6 +20,7 @@ import {
 import { isMacOS } from '../../lib/platform'
 import { useContextMenu } from '../../hooks/useContextMenu'
 import { ContextMenu } from '../Menu'
+import { Button } from '../ui'
 import { wysiwygPlugins } from './wysiwygPlugins'
 import { applyWysiwygFormat, insertWysiwygSnippet } from './wysiwygFormat'
 import { applyWysiwygContextAction, resolveWysiwygContext } from './wysiwygContextMenu'
@@ -521,17 +522,18 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
         onMouseDown={handleMouseDown}
       >
         {createError && (
-          <div className="p-4 text-sm text-[var(--text-secondary)]">
+          <div className="p-4 text-sm text-secondary">
             {t('editor.loadFailed')}: {createError}
-            <button
-              className="ml-2 text-[var(--accent-color)] underline"
+            <Button
+              variant="link"
+              className="ml-2 underline"
               onClick={() => {
                 setCreateError(null)
                 ensureEditor()
               }}
             >
               {t('editor.retry')}
-            </button>
+            </Button>
           </div>
         )}
         <div

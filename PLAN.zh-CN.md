@@ -302,6 +302,22 @@ logger.error('Failed to sync:', error)
 
 ---
 
+### Phase 14: 设计系统深化 ✅（已完成，2026-12-22）
+
+> 规范：`docs/DESIGN_SYSTEM.zh-CN.md` / `.md`；实现说明：`docs/implementation-notes.zh-CN.md`（2026-12-22）。
+
+- [x] 将设计系统文档重构为面向 Agent 的 `DESIGN.md` 结构：概览、Token 表（亮暗值）、排版层级、布局/密度、阴影层级、平台行为矩阵、组件规格与状态、Do/Don't、迭代指南、已知缺口
+- [x] `tokens.css` 规范化语义 Token 并保证亮暗显式对等；旧 CSS 变量仅保留为动态别名，供 `globals.css`、CodeMirror 主题与站点导出继续使用
+- [x] Tailwind 映射扩展：语义颜色、`text-compact`/`text-2xs`、控件高度（`h-control-*`）、`h-titlebar`、`compact` 断点、阴影（`shadow-control`/`shadow-menu`/`shadow-overlay`）、z-index、动画时长与平台窗口工具类
+- [x] `src/components/ui/` 新增共享原语：`IconButton`、`Checkbox`、`Radio`、`SegmentedControl`、`Tabs`；`Button` 增加 `xs` 与 `link`；`TextField` 增加 `leadingIcon`
+- [x] `Modal` 增加 portal、焦点陷阱、初始聚焦与关闭后焦点恢复
+- [x] 全量迁移应用界面，移除旧变量/任意值原生交互控件（Sidebar、OutlineTree、StatusBar、FileTree、Settings、对话框、Menu、ImageLightbox 工具栏、App、Toolbar、编辑器外壳）
+- [x] 平台窗口 Token 与根类：macOS 融合标题栏留白/原生红绿灯、Windows 46×32 标题栏按钮 + 自绘菜单栏、Linux 紧凑按钮/居中标题；统一经 `src/lib/platform.ts`；支持 `prefers-reduced-motion` 与 Token 化选区
+- [x] 强化 `designGuard.test.ts`（调色板色、任意值、原始 CSS 变量、原生控件、组件 `dark:` 分支）并新增 `designTokens.test.ts` 对等校验及原语/Modal 测试
+- [x] 同步双语文档（`DESIGN_SYSTEM`、实现说明、`PLAN`、`AGENTS`）；侧栏标签 E2E 选择器迁移为 `tab` 语义角色
+- [ ] 组件目录 / 视觉回归快照（后续）
+- [ ] 高对比度 / forced-colors 与 Windows/Linux 真机视觉验收（后续）
+
 ## 下一步行动
 
 ### 功能开发

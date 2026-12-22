@@ -113,10 +113,10 @@ describe('SettingsDialog', () => {
 
     it('should close when overlay is clicked', () => {
       useEditorStore.getState().setSettingsOpen(true)
-      const { container } = render(<SettingsDialog />)
+      render(<SettingsDialog />)
 
       // overlay 是最外层 fixed 容器，点击自身（target === currentTarget）关闭
-      const overlay = container.firstChild as HTMLElement
+      const overlay = screen.getByRole('dialog').parentElement as HTMLElement
       fireEvent.click(overlay)
 
       expect(useEditorStore.getState().isSettingsOpen).toBe(false)

@@ -17,7 +17,7 @@ import { ImageLightbox } from './components/ImageLightbox'
 import { SettingsDialog } from './components/Settings/SettingsDialog'
 import { AboutDialog } from './components/AboutDialog'
 import { WindowResizeHandles } from './components/WindowResizeHandles'
-import { isMacOSDesktop } from './lib/platform'
+import { isMacOSDesktop, isWindowsDesktop, isLinuxDesktop } from './lib/platform'
 import './styles/globals.css'
 
 function App() {
@@ -44,12 +44,20 @@ function App() {
     return () => mediaQuery.removeEventListener('change', handleChange)
   }, [setSystemDark])
 
-  // macOS 融合标题栏：为根元素打标，工具栏据此预留 traffic light 区域
+  // 桌面平台标记：样式层据此应用平台约定（macOS 融合标题栏预留红绿灯区域、
+  // Windows 标题栏按钮尺寸等）；浏览器 dev/E2E 不打标，沿用默认紧凑尺寸
   useEffect(() => {
-    if (isMacOSDesktop()) {
-      document.documentElement.classList.add('is-macos')
-      return () => document.documentElement.classList.remove('is-macos')
-    }
+    const root = document.documentElement
+    const platformClass = isMacOSDesktop()
+      ? 'is-macos'
+      : isWindowsDesktop()
+        ? 'is-windows'
+        : isLinuxDesktop()
+          ? 'is-linux'
+          : null
+    if (!platformClass) return
+    root.classList.add(platformClass)
+    return () => root.classList.remove(platformClass)
   }, [])
 
   // 注册全局快捷键
@@ -85,7 +93,7 @@ function App() {
   useAutoSave()
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden relative bg-[var(--editor-bg)] text-[var(--editor-text)]">
+    <div className="h-screen flex flex-col overflow-hidden relative bg-background text-foreground">
       <Toolbar />
       <div className="flex-1 flex overflow-hidden relative">
         <Sidebar />
@@ -93,10 +101,10 @@ function App() {
 
         {/* 拖放覆盖层 */}
         {isDragging && (
-          <div className="absolute inset-0 bg-[var(--accent-color)]/10 border-2 border-dashed border-[var(--accent-color)] flex items-center justify-center z-50">
-            <div className="text-center p-8 rounded-lg bg-[var(--editor-bg)] shadow-lg">
+          <div className="absolute inset-0 z-modal flex items-center justify-center border-2 border-dashed border-accent bg-accent/10">
+            <div className="rounded-lg bg-background p-8 text-center shadow-menu">
               <svg
-                className="w-16 h-16 mx-auto mb-4 text-[var(--accent-color)]"
+                className="mx-auto mb-4 h-16 w-16 text-accent"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

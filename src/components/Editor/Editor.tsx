@@ -381,7 +381,7 @@ export function Editor() {
     viewMode === 'source'
       ? 'flex-1 flex flex-col overflow-hidden'
       : viewMode === 'split'
-        ? 'flex-1 flex flex-col overflow-hidden border-r border-[var(--editor-border)]'
+        ? 'flex-1 flex flex-col overflow-hidden border-r border-border'
         : 'hidden'
 
   return (

@@ -5,6 +5,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getTextStats } from '../../lib/textStats'
 import { isMacOS } from '../../lib/platform'
 import { Dropdown, type MenuItem } from '../Menu'
+import { Button, IconButton } from '../ui'
 
 const VIEW_MODES = ['wysiwyg', 'source', 'split', 'preview'] as const
 
@@ -47,21 +48,21 @@ export function StatusBar() {
   )
 
   return (
-    <div className="h-6 flex items-center justify-between px-3 text-xs border-t border-[var(--editor-border)] bg-[var(--toolbar-bg)] text-[var(--text-secondary)] select-none">
+    <div className="flex h-6 items-center justify-between border-t border-border bg-toolbar px-3 text-xs text-secondary select-none">
       <div className="flex items-center gap-4">
-        <button
+        <IconButton
+          size="xs"
+          active={showSidebar}
           onClick={toggleSidebar}
           data-testid="statusbar-sidebar-toggle"
-          className={`flex items-center p-1 -m-1 rounded transition-colors hover:bg-[var(--hover-bg)] ${
-            showSidebar ? 'text-[var(--accent-color)]' : 'hover:text-[var(--text-primary)]'
-          }`}
+          aria-label={t('toolbar.tooltip.toggleSidebar')}
           title={t('toolbar.tooltip.toggleSidebar')}
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <rect width="18" height="18" x="3" y="3" rx="2" strokeWidth={2} />
             <path strokeLinecap="round" strokeWidth={2} d="M9 3v18" />
           </svg>
-        </button>
+        </IconButton>
         <span>{t('statusBar.words', { count: stats.words })}</span>
         <span>{t('statusBar.chars', { count: stats.chars })}</span>
         {showCursor && (
@@ -83,13 +84,9 @@ export function StatusBar() {
             <span data-testid="statusbar-viewmode">{t(`toolbar.viewMode.${viewMode}`)}</span>
           }
         />
-        <button
-          onClick={zoomReset}
-          className="hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          title={t('statusBar.zoomReset')}
-        >
+        <Button variant="ghost" size="xs" onClick={zoomReset} title={t('statusBar.zoomReset')}>
           {zoomLevel}%
-        </button>
+        </Button>
       </div>
     </div>
   )

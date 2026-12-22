@@ -77,20 +77,16 @@ function Submenu({ item, open, onOpen, onSelect }: SubmenuProps) {
         aria-expanded={open}
         disabled={item.disabled}
         onClick={onOpen}
-        className="w-full flex items-center gap-3 px-3 py-1 text-sm hover:bg-[var(--editor-border)]/50 transition-colors text-left disabled:opacity-40 disabled:cursor-not-allowed"
+        className="flex w-full items-center gap-3 px-3 py-1 text-left text-sm transition-colors duration-fast hover:bg-border/50 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {item.icon && (
-          <span
-            className={`text-[var(--color-text-secondary)]${
-              item.iconClassName ? ` ${item.iconClassName}` : ''
-            }`}
-          >
+          <span className={`text-secondary${item.iconClassName ? ` ${item.iconClassName}` : ''}`}>
             {item.icon}
           </span>
         )}
         <span className="flex-1 whitespace-nowrap">{item.label}</span>
         <svg
-          className="w-3 h-3 text-[var(--color-text-secondary)]"
+          className="h-3 w-3 text-secondary"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -103,7 +99,7 @@ function Submenu({ item, open, onOpen, onSelect }: SubmenuProps) {
         // -ml-1 让面板与触发行轻微重叠，鼠标平移不丢失 hover
         <div
           role="menu"
-          className={`absolute min-w-40 bg-[var(--editor-bg)] border border-[var(--editor-border)] rounded-lg shadow-lg py-1 z-50 ${
+          className={`absolute z-menu min-w-40 rounded-lg border border-border bg-background py-1 shadow-menu ${
             position.left ? 'right-full -mr-1' : 'left-full -ml-1'
           }`}
           style={{ top: position.top }}
@@ -131,7 +127,7 @@ function MenuItems({ items, onSelect, openSubmenuId, onOpenSubmenu }: MenuItemsP
           <div
             key={`divider-${index}`}
             role="separator"
-            className="border-t border-[var(--editor-border)] my-1"
+            className="my-1 border-t border-border"
             onMouseEnter={() => onOpenSubmenu?.(null)}
           />
         ) : isSubmenuItem(item) ? (
@@ -151,27 +147,21 @@ function MenuItems({ items, onSelect, openSubmenuId, onOpenSubmenu }: MenuItemsP
             disabled={item.disabled}
             onClick={() => onSelect(item.id)}
             onMouseEnter={() => onOpenSubmenu?.(null)}
-            className="w-full flex items-center gap-3 px-3 py-1 text-sm hover:bg-[var(--editor-border)]/50 transition-colors text-left disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex w-full items-center gap-3 px-3 py-1 text-left text-sm transition-colors duration-fast hover:bg-border/50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {item.checked !== undefined && (
-              <span className="w-4 text-center text-[var(--color-text-secondary)]">
-                {item.checked ? '✓' : ''}
-              </span>
+              <span className="w-4 text-center text-secondary">{item.checked ? '✓' : ''}</span>
             )}
             {item.icon && (
               <span
-                className={`text-[var(--color-text-secondary)]${
-                  item.iconClassName ? ` ${item.iconClassName}` : ''
-                }`}
+                className={`text-secondary${item.iconClassName ? ` ${item.iconClassName}` : ''}`}
               >
                 {item.icon}
               </span>
             )}
             <span className="flex-1 whitespace-nowrap">{item.label}</span>
             {item.shortcut && (
-              <span className="text-xs whitespace-nowrap text-[var(--color-text-secondary)]">
-                {item.shortcut}
-              </span>
+              <span className="whitespace-nowrap text-xs text-secondary">{item.shortcut}</span>
             )}
           </button>
         )
@@ -195,7 +185,7 @@ export function MenuPanel({ items, onSelect, className, style }: MenuPanelProps)
   return (
     <div
       role="menu"
-      className={`bg-[var(--editor-bg)] border border-[var(--editor-border)] rounded-lg shadow-lg py-1 z-50${
+      className={`z-menu rounded-lg border border-border bg-background py-1 shadow-menu${
         className ? ` ${className}` : ''
       }`}
       style={style}

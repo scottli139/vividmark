@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 test.describe('File Tree', () => {
   // 「文件」tab：未打开文件夹时显示最近文件与「打开文件夹」入口，打开后渲染文件树
   const filesTab = (page: import('@playwright/test').Page) =>
-    page.getByRole('button', { name: 'Files', exact: true })
+    page.getByRole('tab', { name: 'Files', exact: true })
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
@@ -28,7 +28,7 @@ test.describe('File Tree', () => {
     await filesTab(page).click()
 
     // Then switch back to outline
-    await page.getByRole('button', { name: 'Outline', exact: true }).click()
+    await page.getByRole('tab', { name: 'Outline', exact: true }).click()
 
     // Outline content should be visible（默认欢迎文档含标题；title 在条目文本 span 上）
     const outline = page.locator('span[title="Welcome to VividMark"]')
@@ -37,14 +37,14 @@ test.describe('File Tree', () => {
 
   test('should highlight active tab', async ({ page }) => {
     // Outline tab should be active by default
-    const outlineTab = page.getByRole('button', { name: 'Outline', exact: true })
-    await expect(outlineTab).toHaveClass(/text-\[var\(--accent-color\)\]/)
+    const outlineTab = page.getByRole('tab', { name: 'Outline', exact: true })
+    await expect(outlineTab).toHaveClass(/text-accent/)
 
     // Click on files tab
     await filesTab(page).click()
 
     // Files tab should be active now
-    await expect(filesTab(page)).toHaveClass(/text-\[var\(--accent-color\)\]/)
+    await expect(filesTab(page)).toHaveClass(/text-accent/)
   })
 
   test('should show folder name when folder is opened', async ({ page }) => {

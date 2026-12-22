@@ -71,7 +71,7 @@ export function Dropdown({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`rounded-md hover:bg-[var(--hover-bg)] transition-colors ${triggerClassName ?? 'p-1.5'}`}
+        className={`rounded-md outline-none transition-colors duration-fast hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus ${triggerClassName ?? 'p-1.5'}`}
         title={title}
         aria-haspopup="menu"
         aria-expanded={isOpen}
