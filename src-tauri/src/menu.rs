@@ -585,7 +585,7 @@ fn about_metadata() -> AboutMetadata<'static> {
     AboutMetadata {
         name: Some("VividMark".to_string()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
-        copyright: Some("Copyright © 2025 Scott Li".to_string()),
+        copyright: Some("Copyright © 2025–2026 VividMark Contributors".to_string()),
         license: Some("MIT License".to_string()),
         website: Some("https://github.com/scottli139/vividmark".to_string()),
         website_label: Some("GitHub".to_string()),
