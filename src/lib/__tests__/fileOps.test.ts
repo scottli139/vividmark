@@ -10,6 +10,7 @@ import {
 } from '../../test/mocks/tauri'
 import { useEditorStore } from '../../stores/editorStore'
 import { newFile, openFile, openFileByPath, openFileSmart, saveFile, saveFileAs } from '../fileOps'
+import * as platform from '../platform'
 
 describe('fileOps', () => {
   beforeEach(() => {
@@ -117,6 +118,29 @@ describe('fileOps', () => {
     expect(useEditorStore.getState()).toMatchObject({
       filePath: '/notes/saved.md',
       fileName: 'saved.md',
+      isDirty: false,
+    })
+  })
+
+  it.each([
+    { path: String.raw`C:\notes\new.md`, name: 'new.md', windows: true },
+    { path: 'C:/notes/new.md', name: 'new.md', windows: true },
+    {
+      path: String.raw`/notes/with\backslash.md`,
+      name: String.raw`with\backslash.md`,
+      windows: false,
+    },
+  ])('uses the basename of $path after Save As', async ({ path, name, windows }) => {
+    vi.spyOn(platform, 'isWindows').mockReturnValue(windows)
+    mockSaveDialog.mockResolvedValueOnce(path)
+    mockInvoke.mockResolvedValueOnce(mockSaveResult)
+
+    await expect(saveFileAs()).resolves.toBe(true)
+
+    expect(mockInvoke).toHaveBeenCalledWith('save_file', { path, content: '# Draft' })
+    expect(useEditorStore.getState()).toMatchObject({
+      filePath: path,
+      fileName: name,
       isDirty: false,
     })
   })
