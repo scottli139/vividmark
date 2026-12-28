@@ -4,6 +4,7 @@ import i18n from '../i18n'
 import { useEditorStore } from '../stores/editorStore'
 import { markFileContentKnown } from './fileWatcher'
 import { fileOpsLogger } from './logger'
+import { isWindows } from './platform'
 
 // 获取当前语言的翻译
 function t(key: string): string {
@@ -105,7 +106,7 @@ export async function saveFileAs(): Promise<boolean> {
 
     if (result.success) {
       const path = selected
-      const name = path.split('/').pop() || fileName
+      const name = path.split(isWindows() ? /[\\/]/ : '/').pop() || fileName
 
       store.setFilePath(path)
       store.setFileName(name)
