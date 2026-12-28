@@ -87,13 +87,9 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  e2e:
-    name: E2E Tests
+  rust-check:
+    name: Rust Check
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test]
-    # E2E tests require Tauri which needs specific setup
-    # Skip for now unless running in a proper environment
-    if: false
     steps:
       - uses: actions/checkout@v7
 
@@ -110,16 +106,59 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Build frontend assets (generate_context! reads frontendDist)
+        run: pnpm build
+
+      - name: Install Tauri Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Run cargo check
+        working-directory: src-tauri
+        run: cargo check --locked
+
+  e2e:
+    name: E2E Tests
+    # Pin LTS: ubuntu-latest (26.04) is unsupported by Playwright ffmpeg downloads.
+    runs-on: ubuntu-24.04
+    needs: [lint, typecheck, test]
+    # Runs against the Vite dev server in a browser (Tauri APIs are not exercised
+    # on OS disk); playwright.config.ts uses channel: 'chrome', so install Chrome.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Google Chrome and system deps
+        run: pnpm exec playwright install --with-deps chrome
 
       - name: Run E2E tests
         run: pnpm test:e2e
 
-      - name: Upload Playwright report
+      - name: Upload Playwright report on failure
         uses: actions/upload-artifact@v7
-        if: always()
+        if: failure()
         with:
           name: playwright-report
           path: playwright-report/
-          retention-days: 30
+          retention-days: 7

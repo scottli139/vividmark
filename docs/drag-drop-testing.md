@@ -79,22 +79,23 @@ const simulateDragEnter = (paths: string[]) => {
 
 ## E2E 测试
 
-### 限制说明
+### 现状与限制说明
 
-**Playwright E2E 测试运行在浏览器环境**，无法测试 Tauri 原生拖放事件：
+**Playwright E2E 默认运行在纯浏览器 + Vite dev server 环境**（CI 的 `E2E Tests` job 已在 PR 上运行浏览器 E2E）：
 
-- ❌ 无法触发 `onDragDropEvent` 原生事件
-- ❌ 无法模拟系统级文件拖拽
-- ✅ 可以测试 UI 渲染和基础交互
+- `e2e/drag-drop.spec.ts` 现有 3 条用例目前全部是 `test.skip`（依赖 Tauri 事件链路且内部选择器已过时，启用前需重写）。
+- 不注入 Tauri mock 时，无法直接触发 `getCurrentWindow().onDragDropEvent` 原生事件链路。
+- ✅ 可以测试不依赖原生事件桥接的 UI 渲染和基础交互。
+- 单元测试（`src/hooks/__tests__/useFileDragDrop.test.ts`）已通过 `vi.mock` 覆盖 `onDragDropEvent` 回调逻辑，是最可靠的自动化保障；真机拖放体验以手动测试清单为准。
 
-### 替代方案
+### 后续在浏览器 E2E 中启用拖放测试的路径
 
-```bash
-# 使用 Tauri 的特定测试模式（需要额外配置）
-# 当前项目未启用，需要：
-# 1. 配置 @tauri-apps/api 在测试环境
-# 2. 使用 WebDriver 协议控制 Tauri 应用
-```
+需要在 `page.goto('/')` 之前用 `page.addInitScript` 注入 `window.__TAURI_INTERNALS__` mock，并处理：
+1. `metadata.currentWindow.label` 与 `transformCallback` / `unregisterCallback`；
+2. `plugin:event|listen` / `plugin:event|unlisten` 的事件注册，使测试脚本能向页面派发 `onDragDropEvent` 对应的窗口事件回调；
+3. 打开链路涉及的 `read_file` 等 IPC 命令（返回结构参考 `src/test/mocks/tauri.ts` 的 `setupDefaultTauriMocks`）。
+
+（若要在真机 WebView 内做 WebDriver 自动化，则需另行配置 `tauri-driver` / `WebDriver`，当前项目未启用。）
 
 ## 手动测试清单
 

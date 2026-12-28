@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question / 使用问题与讨论（GitHub Discussions）
+    url: https://github.com/scottli139/vividmark/discussions/categories/q-a
+    about: Ask questions or discuss usage with maintainers and other users / 咨询使用问题、交流使用心得，欢迎到 Q&A 讨论区提问
+  - name: Documentation / 在线文档
+    url: https://scottli139.github.io/vividmark/
+    about: Project website and documentation / 项目官网与文档
