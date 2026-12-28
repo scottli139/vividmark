@@ -576,7 +576,7 @@ fn view_submenu<R: Runtime>(app: &AppHandle<R>, l: &Labels) -> tauri::Result<Sub
             &PredefinedMenuItem::separator(app)?,
             &fullscreen,
         ],
-    )
+    );
 }
 
 /// About 元数据。GTK AboutDialog 缺省回退二进制名（vividmark.bin）且无图标，
@@ -616,8 +616,20 @@ pub fn build_menu<R: Runtime>(
         l.window,
         true,
         &[
-            &MenuItem::with_id(app, "window:minimize", l.window_minimize, true, None::<&str>)?,
-            &MenuItem::with_id(app, "window:maximize", l.window_maximize, true, None::<&str>)?,
+            &MenuItem::with_id(
+                app,
+                "window:minimize",
+                l.window_minimize,
+                true,
+                None::<&str>,
+            )?,
+            &MenuItem::with_id(
+                app,
+                "window:maximize",
+                l.window_maximize,
+                true,
+                None::<&str>,
+            )?,
         ],
     )?;
     #[cfg(not(target_os = "linux"))]

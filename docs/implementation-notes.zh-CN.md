@@ -1045,7 +1045,7 @@ macOS/Linux 桌面端带 accelerator 的键被 OS 拦截（webview 收不到 key
 1. **Lint job**（`Lint`）：ESLint（`pnpm lint`）+ Prettier 检查（`pnpm format:check`）
 2. **Type Check job**（`Type Check`）：`pnpm build`（`tsc -b && vite build`）
 3. **Unit Tests job**（`Unit Tests`）：Vitest（`pnpm test:run`）+ 覆盖率上传 Codecov（`fail_ci_if_error: false`，fork PR 没有 `CODECOV_TOKEN` 也能通过）
-4. **Rust Check job**（`Rust Check`）：先构建前端 `dist`（`generate_context!` 会嵌入 `frontendDist`），安装 Tauri Linux apt 依赖（`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`），再执行 `cargo check --locked`（`dtolnay/rust-toolchain@stable` + `Swatinem/rust-cache@v2`，`workspaces: 'src-tauri -> target'`）。`src-tauri` 目前没有 `#[test]` 单测且 `cargo fmt --check` 有存量格式差异，两者暂不纳入 CI 门禁。
+4. **Rust Check job**（`Rust Check`）：先构建前端 `dist`（`generate_context!` 会嵌入 `frontendDist`），安装 Tauri Linux apt 依赖（`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`），再执行 `cargo fmt --check` 和 `cargo check --locked`（`dtolnay/rust-toolchain@stable` 配 `components: rustfmt`，加 `Swatinem/rust-cache@v2` 配 `workspaces: 'src-tauri -> target'`）。2026-12-28 已对 `src-tauri` 跑过 `cargo fmt` 清掉存量格式差异，格式门禁已开启；`src-tauri` 仍无 `#[test]` 单测，cargo test 暂未纳入门禁。
 5. **E2E Tests job**（`E2E Tests`）：`runs-on: ubuntu-24.04`（**固定 LTS**——`ubuntu-latest` 已切到 26.04，Playwright 1.58 没有对应 ffmpeg 构建，`install` 会报 `Playwright does not support ffmpeg on ubuntu26.04-x64`，尽管 Chrome 本身已装好），`needs: [lint, typecheck, test]`，跑浏览器 + Vite dev server 下的 Playwright（`pnpm test:e2e`，不需要 Tauri）。因 `playwright.config.ts` 配置了 `channel: 'chrome'`，CI 用 `pnpm exec playwright install --with-deps chrome` 安装 Google Chrome；CI 下 `workers: 2`、`retries: 2`，仅在失败时上传 `playwright-report`（保留 7 天）。
 
 **Playwright 配置要点：**
@@ -1055,7 +1055,7 @@ macOS/Linux 桌面端带 accelerator 的键被 OS 拦截（webview 收不到 key
 
 **分支保护与 GitHub 设置（2026-12-28）：**
 
-- `main` 传统分支保护：必需状态检查 `Lint`、`Type Check`、`Unit Tests`（`strict: false`、`enforce_admins: false`、不要求 review 审批、禁止强推）。`Rust Check` 和 `E2E Tests` 会在 PR 上运行并报告结果，但暂不阻断合并（保持 PR 反馈速度；在 GitHub runner 上验证稳定后可提升为必需检查）。
+- `main` 传统分支保护：必需状态检查 `Lint`、`Type Check`、`Unit Tests`、`Rust Check`、`E2E Tests`（全部 5 个 CI job；`strict: false`、`enforce_admins: false`、不要求 review 审批、禁止强推）。`Rust Check`（含 `cargo fmt --check`）和 `E2E Tests` 在 #13 验证全绿后于 2026-12-28 提升为必需检查。
 - 已开启的仓库开关：`allow_update_branch`、`allow_auto_merge`、`delete_branch_on_merge`、`has_discussions`（问答讨论在 `/discussions/categories/q-a`，已从 `ISSUE_TEMPLATE/config.yml` 和 CONTRIBUTING 链接过去）。
 - Actions 权限：`default_workflow_permissions: read`、`can_approve_pull_request_reviews: false`，fork PR 审批策略为 `first_time_contributors`。fork 贡献者无权重跑上游 Actions——平台抽风（0 job 失败/排队超时）时由维护者点 Re-run。
 

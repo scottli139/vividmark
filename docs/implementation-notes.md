@@ -1023,7 +1023,7 @@ Runs on pushes to `main` and PRs targeting `main`:
 1. **Lint job** (`Lint`): ESLint (`pnpm lint`) + Prettier check (`pnpm format:check`)
 2. **Type Check job** (`Type Check`): `pnpm build` (`tsc -b && vite build`)
 3. **Unit Tests job** (`Unit Tests`): Vitest (`pnpm test:run`) + coverage upload to Codecov (`fail_ci_if_error: false`, so fork PRs without `CODECOV_TOKEN` pass)
-4. **Rust Check job** (`Rust Check`): builds frontend `dist` first (`generate_context!` embeds `frontendDist`), installs Tauri Linux apt deps (`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`), then runs `cargo check --locked` (`dtolnay/rust-toolchain@stable` + `Swatinem/rust-cache@v2` with `workspaces: 'src-tauri -> target'`). `src-tauri` currently has no `#[test]` tests and `cargo fmt --check` has pre-existing diffs, so neither is gated in CI.
+4. **Rust Check job** (`Rust Check`): builds frontend `dist` first (`generate_context!` embeds `frontendDist`), installs Tauri Linux apt deps (`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`), then runs `cargo fmt --check` and `cargo check --locked` (`dtolnay/rust-toolchain@stable` with `components: rustfmt` + `Swatinem/rust-cache@v2` with `workspaces: 'src-tauri -> target'`). `cargo fmt` was run across `src-tauri` on 2026-12-28 so the format gate is clean; `src-tauri` still has no `#[test]` tests, so cargo test is not gated yet.
 5. **E2E Tests job** (`E2E Tests`): `runs-on: ubuntu-24.04` (**pinned LTS** — `ubuntu-latest` moved to 26.04 and Playwright 1.58 fails its `install` step with `Playwright does not support ffmpeg on ubuntu26.04-x64`, even though Chrome itself installs fine), `needs: [lint, typecheck, test]`, runs Playwright against Vite dev server in browser (`pnpm test:e2e` — does not require Tauri). CI installs Google Chrome via `pnpm exec playwright install --with-deps chrome` because `playwright.config.ts` uses `channel: 'chrome'`; CI runs with `workers: 2`, `retries: 2` and uploads `playwright-report` only on failure (`retention-days: 7`).
 
 **Playwright config notes:**
@@ -1033,7 +1033,7 @@ Runs on pushes to `main` and PRs targeting `main`:
 
 **Branch protection & GitHub settings (2026-12-28):**
 
-- Classic branch protection on `main`: required status checks `Lint`, `Type Check`, `Unit Tests` (`strict: false`, `enforce_admins: false`, no required reviews, `allow_force_pushes: false`). `Rust Check` and `E2E Tests` run and report on PRs without blocking merges yet (keeps PR turnaround fast; can be promoted once proven stable on GitHub-hosted runners).
+- Classic branch protection on `main`: required status checks `Lint`, `Type Check`, `Unit Tests`, `Rust Check`, `E2E Tests` (all five CI jobs; `strict: false`, `enforce_admins: false`, no required reviews, `allow_force_pushes: false`). `Rust Check` (with `cargo fmt --check`) and `E2E Tests` were promoted from informational to required on 2026-12-28 after green runs on #13.
 - Enabled repo settings: `allow_update_branch`, `allow_auto_merge`, `delete_branch_on_merge`, `has_discussions` (Q&A discussions live at `/discussions/categories/q-a`, linked from `ISSUE_TEMPLATE/config.yml` and CONTRIBUTING).
 - Actions permissions: `default_workflow_permissions: read`, `can_approve_pull_request_reviews: false`, `approval_policy` for fork PRs = `first_time_contributors`. Fork contributors cannot re-run upstream Actions runs — maintainer clicks Re-run on platform flakes (0-job / queued-timeout failures).
 

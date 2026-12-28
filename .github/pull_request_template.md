@@ -22,4 +22,4 @@
 - [ ] Added UI strings are in both `en.json` and `zh-CN.json` (N/A if none added) / 新增 UI 文案已同步到 `en.json` 和 `zh-CN.json`（未新增文案可不勾）
 - [ ] Applicable bilingual docs are updated in pairs (`*.md` ↔ `*.zh-CN.md`, `docs/index.html` ↔ `index.zh-CN.html`) (N/A if none) / 适用文档已双语同步（不涉及可不勾）
 - [ ] New syntax capability comes with an `examples/` file (N/A if not new syntax) / 新语法已在 `examples/` 加示例（非新语法可不勾）
-- [ ] `cargo check --locked` passes for `src-tauri/` changes (N/A if Rust unchanged) / `src-tauri/` 有改动时 `cargo check --locked` 通过（未改 Rust 可不勾）
+- [ ] `cargo fmt --check` and `cargo check --locked` pass for `src-tauri/` changes (N/A if Rust unchanged) / `src-tauri/` 有改动时 `cargo fmt --check` 与 `cargo check --locked` 通过（未改 Rust 可不勾）

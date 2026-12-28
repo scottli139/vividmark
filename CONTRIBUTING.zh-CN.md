@@ -37,7 +37,7 @@ pnpm tauri:dev    # 完整桌面应用（前端 + Rust；需要上述 Rust 与�
 
 ## 提交前检查
 
-CI 强制要求以下检查通过：
+CI 强制要求的核心前端检查：
 
 ```bash
 pnpm tsc -b       # 类型检查。必须用 `tsc -b`（solution 式 tsconfig），
@@ -49,12 +49,12 @@ pnpm test:run     # 单元测试（Vitest）
 
 按改动类型额外运行以下检查：
 
-- **UI / 编辑器交互改动** → 跑 `pnpm test:e2e`（Playwright）：
+- **UI / 编辑器交互改动** → 跑 `pnpm test:e2e`（Playwright；CI 的必需检查 `E2E Tests` 也会在每个 PR 上运行）：
   - 跑在 Vite dev server 的浏览器环境里，**不需要** Tauri/Rust 构建。
   - 本地必须安装 **Google Chrome**（`playwright.config.ts` 使用 `channel: 'chrome'`，只执行 `playwright install chromium` 不够；缺 Chrome 时请运行 `pnpm exec playwright install chrome`）。
   - 浏览器 E2E 没有真实 Rust 文件后端：文件对话框和 `invoke` 默认不会写入你的系统磁盘——请断言 UI/store 状态或 mock 后的 IPC 调用，不要断言真实磁盘文件。
   - 命令会在终端打印结果并正常退出（`html` reporter 已配置 `open: 'never'`）。失败后想查看 HTML 报告可运行 `pnpm exec playwright show-report`。
-- **Rust 改动（`src-tauri/`）** → 运行 `cd src-tauri && cargo check --locked`（与 CI 的 `Rust Check` job 在 Linux 上执行的命令相同）。
+- **Rust 改动（`src-tauri/`）** → 运行 `cd src-tauri && cargo fmt --check && cargo check --locked`（CI 的必需检查 `Rust Check` job 会在 Linux 上强制这两项；格式检查不通过时可在 `src-tauri/` 下运行 `cargo fmt` 自动格式化）。
 
 提示：
 
@@ -78,7 +78,7 @@ test / chore / style / refactor: ...
 
 1. Fork 后从 `upstream/main` 切分支，保持 diff 聚焦——一个 PR 只做一件事
 2. 填写 PR 模板；有关联 issue 可以链接（自包含的小 bug 修复不强制要求先开 issue）
-3. 确保必需检查（`Lint`、`Type Check`、`Unit Tests`）通过。`Rust Check` 和 `E2E Tests` 也会在每个 PR 上运行并报告结果（暂不作为强制门禁，但因你的改动导致的失败请修复）
+3. 确保全部必需 CI 检查（`Lint`、`Type Check`、`Unit Tests`、`Rust Check`、`E2E Tests`）通过——分支保护要求这五项全部通过才能合并
 4. 小 PR 评审快；大型重构请先在 issue 或 [Discussions](https://github.com/scottli139/vividmark/discussions) 中讨论
 
 ### CI 状态、审批与重跑（Fork PR 必读）

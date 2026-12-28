@@ -350,7 +350,7 @@ logger.error('Failed to sync:', error)
 
 - **E2E 测试增强** - 基于 Tauri IPC mock 的打开→编辑→保存（`help wanted` #3）；基于 Tauri `onDragDropEvent` mock 的拖拽打开（后续独立事项）；常用快捷键基础已大部分覆盖
 - **Editor 核心逻辑测试（Phase 12 剩余项）** - 模式切换/dirty 与 fileOps 流程已补 ✅（#8、#11、#12，#6 已完成关闭）；剩余：外部更新与用户编辑的内容同步、空文件/大文件/特殊字符边界
-- **贡献者基建** ✅（2026-08-14：CONTRIBUTING 双语版、bug/feature issue 表单模板、PR 模板、CODE_OF_CONDUCT、README 贡献区；2026-12-28：Fork 流程/Linux 依赖/pnpm 版本文档、CI 增加 `Rust Check` 并启用 `E2E Tests`、分支保护必需检查 `Lint`/`Type Check`/`Unit Tests`、Discussions 问答区与 `config.yml`）；pre-commit hooks (husky + lint-staged) - 可选
+- **贡献者基建** ✅（2026-08-14：CONTRIBUTING 双语版、bug/feature issue 表单模板、PR 模板、CODE_OF_CONDUCT、README 贡献区；2026-12-28：Fork 流程/Linux 依赖/pnpm 版本文档、CI 增加 `Rust Check` 并启用 `E2E Tests`、分支保护必需全部 5 个 CI 检查（`Lint`/`Type Check`/`Unit Tests`/`Rust Check`/`E2E Tests`）+ Rust `cargo fmt --check` 门禁、Discussions 问答区与 `config.yml`）；pre-commit hooks (husky + lint-staged) - 可选
 - **提交信息泄密扫描** - git hook 对 commit message 做形状检测（环境变量堆叠/常见 token 模式），fail-closed；公开仓库 + AI 协作场景的防线
 - **pre-push tag 校验** - 推 v\* tag 前校验对应 SHA 的 CI 必需检查全绿（gh api check-runs），API 不可达 fail-closed，防带病发布（release 由 tag 触发）
 - **覆盖率本地阈值** - vitest coverage 阈值设为实测值减少量缓冲并随改进上浮，本地早于 Codecov 发现回退

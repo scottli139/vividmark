@@ -705,7 +705,8 @@ fn rebuild_menu(
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let native_menu = menu::build_menu(&app, &lang, &recent_files).map_err(|e| e.to_string())?;
+        let native_menu =
+            menu::build_menu(&app, &lang, &recent_files).map_err(|e| e.to_string())?;
         app.set_menu(native_menu).map_err(|e| e.to_string())?;
         // Linux：set_menu 重建了 menubar 控件树，空图标占位需要重新摘除
         #[cfg(target_os = "linux")]

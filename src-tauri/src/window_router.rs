@@ -104,7 +104,10 @@ pub fn mark_main_thread() {
 /// 窗口构建器（选项与 tauri.conf.json 的主窗口配置保持一致；macOS 融合标题栏
 /// 三项按平台门控）。builder 生命周期绑定 app 引用，故 Windows 的 with_webview
 /// 路径必须在闭包内重新构造（builder 无法 'static 化移入闭包）。
-fn base_builder<'a>(app: &'a AppHandle, label: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+fn base_builder<'a>(
+    app: &'a AppHandle,
+    label: &str,
+) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     #[allow(unused_mut)]
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title("VividMark")
