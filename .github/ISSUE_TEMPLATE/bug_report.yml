@@ -1,6 +1,6 @@
 name: Bug Report / 缺陷报告
 description: Report a bug in VividMark (Chinese or English both fine / 中英文均可)
-title: "[Bug] "
+title: '[Bug] '
 labels: [bug]
 body:
   - type: textarea
@@ -41,14 +41,14 @@ body:
     id: version
     attributes:
       label: VividMark version / 版本号
-      description: Shown in the release you installed, e.g. 0.4.1 / 你安装的版本，如 0.4.1
-      placeholder: "0.4.1"
+      description: Shown in the release you installed, e.g. 0.9.7 / 你安装的版本，如 0.9.7
+      placeholder: '0.9.7'
     validations:
       required: false
   - type: textarea
     id: context
     attributes:
       label: Anything else / 其他信息
-      description: Screenshots, sample .md file, error logs. Logs live in ~/Library/Logs/com.vividmark.app/ on macOS. / 截图、示例 md 文件、错误日志（macOS 日志位于 ~/Library/Logs/com.vividmark.app/）
+      description: "Screenshots, sample .md file, error logs. Logs: macOS ~/Library/Logs/com.vividmark.app/ | Windows %APPDATA%\\com.vividmark.app\\logs\\ | Linux ~/.local/share/com.vividmark.app/logs/ / 截图、示例 md 文件、错误日志（日志路径见左侧对应平台）"
     validations:
       required: false

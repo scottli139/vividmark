@@ -1040,10 +1040,24 @@ macOS/Linux 桌面端带 accelerator 的键被 OS 拦截（webview 收不到 key
 
 ### CI 工作流 (test.yml)
 
-1. **Lint job**: ESLint + Prettier check
-2. **Typecheck job**: TypeScript compilation check
-3. **Unit Tests job**: Vitest with coverage reporting to Codecov
-4. **E2E Tests job**: Currently disabled (requires Tauri setup)
+在推送到 `main` 和针对 `main` 的 PR 上运行：
+
+1. **Lint job**（`Lint`）：ESLint（`pnpm lint`）+ Prettier 检查（`pnpm format:check`）
+2. **Type Check job**（`Type Check`）：`pnpm build`（`tsc -b && vite build`）
+3. **Unit Tests job**（`Unit Tests`）：Vitest（`pnpm test:run`）+ 覆盖率上传 Codecov（`fail_ci_if_error: false`，fork PR 没有 `CODECOV_TOKEN` 也能通过）
+4. **Rust Check job**（`Rust Check`）：先构建前端 `dist`（`generate_context!` 会嵌入 `frontendDist`），安装 Tauri Linux apt 依赖（`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`），再执行 `cargo check --locked`（`dtolnay/rust-toolchain@stable` + `Swatinem/rust-cache@v2`，`workspaces: 'src-tauri -> target'`）。`src-tauri` 目前没有 `#[test]` 单测且 `cargo fmt --check` 有存量格式差异，两者暂不纳入 CI 门禁。
+5. **E2E Tests job**（`E2E Tests`）：`runs-on: ubuntu-24.04`（**固定 LTS**——`ubuntu-latest` 已切到 26.04，Playwright 1.58 没有对应 ffmpeg 构建，`install` 会报 `Playwright does not support ffmpeg on ubuntu26.04-x64`，尽管 Chrome 本身已装好），`needs: [lint, typecheck, test]`，跑浏览器 + Vite dev server 下的 Playwright（`pnpm test:e2e`，不需要 Tauri）。因 `playwright.config.ts` 配置了 `channel: 'chrome'`，CI 用 `pnpm exec playwright install --with-deps chrome` 安装 Google Chrome；CI 下 `workers: 2`、`retries: 2`，仅在失败时上传 `playwright-report`（保留 7 天）。
+
+**Playwright 配置要点：**
+
+- `reporter: [['list'], ['html', { open: 'never' }]]`——避免失败时 HTML 报告服务器挂住 CLI 进程不退出；事后可用 `pnpm exec playwright show-report` 查看 `playwright-report/`。
+- 本地跑 `pnpm test:e2e` 需要本机装有 Google Chrome（`channel: 'chrome'`）；浏览器 E2E 默认不会把 Tauri `read_file`/`save_file`/对话框写入真实系统磁盘（除非 mock 了 `window.__TAURI_INTERNALS__`）。`e2e/drag-drop.spec.ts` 目前仍为 `test.skip`（需要先补 Tauri 事件/对话框 mock 基建并更新旧选择器）。
+
+**分支保护与 GitHub 设置（2026-12-28）：**
+
+- `main` 传统分支保护：必需状态检查 `Lint`、`Type Check`、`Unit Tests`（`strict: false`、`enforce_admins: false`、不要求 review 审批、禁止强推）。`Rust Check` 和 `E2E Tests` 会在 PR 上运行并报告结果，但暂不阻断合并（保持 PR 反馈速度；在 GitHub runner 上验证稳定后可提升为必需检查）。
+- 已开启的仓库开关：`allow_update_branch`、`allow_auto_merge`、`delete_branch_on_merge`、`has_discussions`（问答讨论在 `/discussions/categories/q-a`，已从 `ISSUE_TEMPLATE/config.yml` 和 CONTRIBUTING 链接过去）。
+- Actions 权限：`default_workflow_permissions: read`、`can_approve_pull_request_reviews: false`，fork PR 审批策略为 `first_time_contributors`。fork 贡献者无权重跑上游 Actions——平台抽风（0 job 失败/排队超时）时由维护者点 Re-run。
 
 ### GitHub Actions 自动构建与发布 (release.yml)
 

@@ -200,9 +200,9 @@ logger.error('Failed to sync:', error)
   - [x] mock Tauri invoke 测试文件操作流程
   - [x] 错误处理测试
 - [ ] E2E 测试增强
-  - [ ] 打开文件 -> 编辑 -> 保存 完整流程
-  - [ ] 拖拽打开文件
-  - [ ] 快捷键操作
+  - [ ] 打开文件 -> 编辑 -> 保存 完整流程（已更新边界见 `help wanted` #3；需先做浏览器端文件 IPC mock helper）
+  - [ ] 拖拽打开文件（需 Tauri `onDragDropEvent` 事件 mock；`e2e/drag-drop.spec.ts` 现有 `test.skip` 用例选择器已过时）
+  - [ ] 快捷键操作（`Cmd/Ctrl+B`、`Cmd/Ctrl+/`、`Ctrl+1`、`Ctrl+Shift+B` 已在 `wysiwyg.spec.ts` / `menubar.spec.ts` 覆盖；`ControlOrMeta+S` 保存路径已并入 #3）
 
 **当前覆盖率：** 82.35% (语句), 72.61% (分支), 85.32% (函数)（2026-08-21 `coverage/coverage-final.json`）
 
@@ -342,15 +342,15 @@ logger.error('Failed to sync:', error)
 - **窗口事件就绪协议** - 菜单/Dock 等定向事件在目标窗口前端就绪前按窗口排队、就绪后冲刷，根除冷启动/新建窗口途中 emit_to_focused 丢事件
 - **PDF 书签/页码跨平台统一** - 导出后处理改走 lopdf（纯 Rust）注入大纲书签与页码，三平台统一（替代 macOS-only 的 PDFKit 路线），失败降级为警告不阻断导出
 - **Split 模式同步滚动精准化** - 当前基于百分比，内容长度差异大时不精准；可考虑基于 heading/段落位置或 caret 位置的智能同步、灵敏度调节
-- **Admonitions 增强** - `??? note` 可折叠语法（已发 good first issue #4）；嵌套支持
+- **Admonitions 增强** - `??? note` 可折叠语法 ✅（2026-11-09 已合并 #7 / 关闭 #4）；嵌套支持
 - **菜单键盘导航** - 菜单原语（MenuPanel/MenuBar/Dropdown/ContextMenu）统一补方向键导航与 Alt 助记符（2026-09-04 自绘菜单栏落地后显性化）
 - **新窗口白闪过渡** - Windows 新建窗口先全白再渲染内容（WebView2 默认白底 + 页面加载前的窗口底色）；可让前端调 `open_in_new_window` 时带上当前主题背景色，建窗时设置窗口/WebView2 背景色（0.9.1 用户实测反馈）
 
 ### 工程化
 
-- **E2E 测试增强** - 完整用户流程（打开→编辑→保存、拖拽打开、快捷键；已发 good first issue #3）
-- **Editor 组件 / fileOps 测试补全**（Phase 12 剩余项；已发 good first issue #6）
-- **贡献者基建** ✅（2026-08-14：CONTRIBUTING 双语版、bug/feature issue 表单模板、PR 模板、CODE_OF_CONDUCT、README 贡献区）；pre-commit hooks (husky + lint-staged) - 可选
+- **E2E 测试增强** - 基于 Tauri IPC mock 的打开→编辑→保存（`help wanted` #3）；基于 Tauri `onDragDropEvent` mock 的拖拽打开（后续独立事项）；常用快捷键基础已大部分覆盖
+- **Editor 核心逻辑测试（Phase 12 剩余项）** - 模式切换/dirty 与 fileOps 流程已补 ✅（#8、#11、#12，#6 已完成关闭）；剩余：外部更新与用户编辑的内容同步、空文件/大文件/特殊字符边界
+- **贡献者基建** ✅（2026-08-14：CONTRIBUTING 双语版、bug/feature issue 表单模板、PR 模板、CODE_OF_CONDUCT、README 贡献区；2026-12-28：Fork 流程/Linux 依赖/pnpm 版本文档、CI 增加 `Rust Check` 并启用 `E2E Tests`、分支保护必需检查 `Lint`/`Type Check`/`Unit Tests`、Discussions 问答区与 `config.yml`）；pre-commit hooks (husky + lint-staged) - 可选
 - **提交信息泄密扫描** - git hook 对 commit message 做形状检测（环境变量堆叠/常见 token 模式），fail-closed；公开仓库 + AI 协作场景的防线
 - **pre-push tag 校验** - 推 v\* tag 前校验对应 SHA 的 CI 必需检查全绿（gh api check-runs），API 不可达 fail-closed，防带病发布（release 由 tag 触发）
 - **覆盖率本地阈值** - vitest coverage 阈值设为实测值减少量缓冲并随改进上浮，本地早于 Codecov 发现回退

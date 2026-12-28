@@ -8,29 +8,53 @@
 
 ## 环境搭建
 
-前置条件：Node.js 20+、pnpm、Rust 工具链（桌面端需要）。
+前置条件：
+
+- **Node.js 20+** 和 **pnpm 10**（推荐用 Corepack 管理：先执行 `corepack enable`；lockfile 为 v9 格式，至少需要 pnpm 9，CI 固定使用 pnpm 10，pnpm 8 不兼容）。
+- **仅桌面端开发（`pnpm tauri:dev`）需要**：通过 rustup 安装 stable **Rust** 工具链（`src-tauri/Cargo.toml` 要求 Rust >= 1.77.2），以及操作系统 WebView 构建依赖：
+  - Ubuntu/Debian：`sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`
+  - 其他 Linux 发行版 / Windows：见 [Tauri v2 官方前置依赖](https://v2.tauri.app/zh-cn/start/prerequisites/)。
+  - 纯浏览器开发（`pnpm dev`）、单测、类型检查、lint、浏览器 E2E **不需要** Rust 或 Linux 系统库。
+
+请先在 GitHub 上 Fork `scottli139/vividmark`——外部贡献者没有原仓库的 push 权限：
 
 ```bash
-git clone https://github.com/scottli139/vividmark.git
+# 克隆你自己的 fork（替换 <your-username>），再把原仓库加为 upstream：
+git clone https://github.com/<your-username>/vividmark.git
 cd vividmark
+git remote add upstream https://github.com/scottli139/vividmark.git
 pnpm install
 
+# 从最新的 upstream/main 切分支：
+git fetch upstream
+git switch -c my-change upstream/main
+
 pnpm dev          # 仅 Vite 开发服务器（浏览器，无 Tauri）
-pnpm tauri:dev    # 完整桌面应用（前端 + Rust）
+pnpm tauri:dev    # 完整桌面应用（前端 + Rust；需要上述 Rust 与系统库）
 ```
+
+分支推送到 `origin`（你的 fork），再向 `scottli139/vividmark` 的 `main` 分支发起 PR。
 
 ## 提交前检查
 
-四条都要跑——CI 会强制执行：
+CI 强制要求以下检查通过：
 
 ```bash
 pnpm tsc -b       # 类型检查。必须用 `tsc -b`（solution 式 tsconfig），
-                  # `tsc --noEmit` 在本项目检查不到任何文件
+                  # `tsc --noEmit` 在本项目检查不到任何文件（`pnpm build` 也会跑它）
 pnpm lint         # ESLint
-pnpm format       # Prettier（或 `pnpm format:check`）
+pnpm format:check # Prettier 检查（或 `pnpm format` 自动修复；覆盖 src/**/*.{ts,tsx,css,json}）
 pnpm test:run     # 单元测试（Vitest）
-pnpm test:e2e     # Playwright E2E，UI 改动建议跑
 ```
+
+按改动类型额外运行以下检查：
+
+- **UI / 编辑器交互改动** → 跑 `pnpm test:e2e`（Playwright）：
+  - 跑在 Vite dev server 的浏览器环境里，**不需要** Tauri/Rust 构建。
+  - 本地必须安装 **Google Chrome**（`playwright.config.ts` 使用 `channel: 'chrome'`，只执行 `playwright install chromium` 不够；缺 Chrome 时请运行 `pnpm exec playwright install chrome`）。
+  - 浏览器 E2E 没有真实 Rust 文件后端：文件对话框和 `invoke` 默认不会写入你的系统磁盘——请断言 UI/store 状态或 mock 后的 IPC 调用，不要断言真实磁盘文件。
+  - 命令会在终端打印结果并正常退出（`html` reporter 已配置 `open: 'never'`）。失败后想查看 HTML 报告可运行 `pnpm exec playwright show-report`。
+- **Rust 改动（`src-tauri/`）** → 运行 `cd src-tauri && cargo check --locked`（与 CI 的 `Rust Check` job 在 Linux 上执行的命令相同）。
 
 提示：
 
@@ -52,10 +76,16 @@ test / chore / style / refactor: ...
 
 ## Pull Request 流程
 
-1. Fork 后从 `main` 切分支，保持 diff 聚焦——一个 PR 只做一件事
-2. 填写 PR 模板；有关联 issue 记得链接
-3. 确保 CI 全绿（lint + 类型检查 + 单元测试与覆盖率）
-4. 小 PR 评审快；大型重构请先在 issue 中讨论
+1. Fork 后从 `upstream/main` 切分支，保持 diff 聚焦——一个 PR 只做一件事
+2. 填写 PR 模板；有关联 issue 可以链接（自包含的小 bug 修复不强制要求先开 issue）
+3. 确保必需检查（`Lint`、`Type Check`、`Unit Tests`）通过。`Rust Check` 和 `E2E Tests` 也会在每个 PR 上运行并报告结果（暂不作为强制门禁，但因你的改动导致的失败请修复）
+4. 小 PR 评审快；大型重构请先在 issue 或 [Discussions](https://github.com/scottli139/vividmark/discussions) 中讨论
+
+### CI 状态、审批与重跑（Fork PR 必读）
+
+- **首次贡献者审批**：首次向本仓库提 PR 的外部贡献者，GitHub Actions 会处于等待维护者点击 **Approve and run** 的状态（显示为 `action_required` 或 pending）。这是平台安全策略，不是代码错误。如果等得久，在 PR 下留言提醒维护者即可。
+- **平台抽风与 0 job 失败**：如果 workflow 在创建任何 job 之前就失败（例如报 "workflow file issue" 但 jobs 为 0，或排队数小时后失败），而你的 PR **没有改 `.github/workflows/`**，通常是 GitHub Actions 平台故障而非你的代码问题。fork 贡献者**没有权限点击上游 workflow 的 Re-run jobs**——在 PR 下留言请维护者重跑即可，不用推空 commit 或改代码。
+- **同步主干更新**：可以直接点 PR 页面的 **Update branch** 按钮（已开启），或本地 merge/rebase `upstream/main` 后推送到你的 fork。
 
 ## 值得了解的约定
 
@@ -70,4 +100,4 @@ test / chore / style / refactor: ...
 - [`help wanted`](https://github.com/scottli139/vividmark/labels/help%20wanted) 标签——维护者希望有人帮忙的较大事项
 - 想看路线图或提议新方向：`PLAN.zh-CN.md`
 
-有疑问？开一个带 `question` 标签的 issue。
+有疑问？欢迎到 [GitHub Discussions → Q&A](https://github.com/scottli139/vividmark/discussions/categories/q-a) 提问交流（开放性的使用问题和新想法都可以发这里）。可复现的 bug 和明确的功能提案请开 [Issue](https://github.com/scottli139/vividmark/issues)（也仍允许开带 `question` 标签的 issue）。

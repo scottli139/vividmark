@@ -200,9 +200,9 @@ logger.error('Failed to sync:', error)
   - [x] Mock Tauri invoke for file-operation flows
   - [x] Error-handling tests
 - [ ] E2E enhancements
-  - [ ] Complete open → edit → save flow
-  - [ ] Drag-and-drop file opening
-  - [ ] Keyboard-shortcut actions
+  - [ ] Complete open → edit → save flow (scoped in `help wanted` #3; requires a browser-side Tauri file IPC mock helper first)
+  - [ ] Drag-and-drop file opening (needs Tauri `onDragDropEvent` mock; existing `test.skip` cases in `e2e/drag-drop.spec.ts` have outdated selectors)
+  - [ ] Keyboard-shortcut actions (`Cmd/Ctrl+B`, `Cmd/Ctrl+/`, `Ctrl+1`, `Ctrl+Shift+B` already covered in `wysiwyg.spec.ts` / `menubar.spec.ts`; `ControlOrMeta+S` save flow included in #3)
 
 **Current coverage:** 82.35% statements, 72.61% branches, 85.32% functions (`coverage/coverage-final.json`, 2026-08-21)
 
@@ -342,15 +342,15 @@ logger.error('Failed to sync:', error)
 - **Window-event readiness protocol** - queue targeted menu/Dock events per window until its frontend is ready, then flush; eliminates emit_to_focused event loss during cold starts/new-window creation
 - **Cross-platform PDF bookmarks/page numbers** - use lopdf (pure Rust) for export post-processing to inject outline bookmarks and page numbers on all three platforms (replacing the macOS-only PDFKit route); degrade failures to warnings without blocking export
 - **Precise Split scroll synchronization** - current percentage mapping is inaccurate for content with very different lengths; consider heading/paragraph-position or caret-based smart synchronization and sensitivity controls
-- **Admonition enhancements** - collapsible `??? note` syntax (good first issue #4 filed); nesting support
+- **Admonition enhancements** - collapsible `??? note` syntax ✅ (2026-11-09, #7 / closes #4); nesting support
 - **Menu keyboard navigation** - add arrow-key navigation and Alt mnemonics consistently to MenuPanel/MenuBar/Dropdown/ContextMenu (made more visible after the custom menubar landed on 2026-09-04)
 - **New-window white-flash transition** - new Windows windows show all white before content renders (WebView2 default white + pre-load window background); the frontend could pass the current theme background to `open_in_new_window`, and window creation could set the window/WebView2 background (user feedback from 0.9.1)
 
 ### Engineering
 
-- **E2E enhancements** - complete user flows (open→edit→save, drag open, shortcuts; good first issue #3 filed)
-- **Complete Editor / fileOps tests** (remaining Phase 12 items; good first issue #6 filed)
-- **Contributor infrastructure** ✅ (2026-08-14: bilingual CONTRIBUTING, bug/feature issue forms, PR template, CODE_OF_CONDUCT, README contribution section); pre-commit hooks (husky + lint-staged) - optional
+- **E2E enhancements** - open→edit→save via Tauri IPC mock (`help wanted` #3); drag open via Tauri `onDragDropEvent` mock (unlabeled follow-up); shortcut basics mostly covered
+- **Editor core-logic tests (Phase 12 remainder)** - mode switching/dirty and fileOps flows ✅ (#8, #11, #12; #6 closed as completed); remaining: external update vs user edit content sync, empty/large/special-character edge cases
+- **Contributor infrastructure** ✅ (2026-08-14: bilingual CONTRIBUTING, bug/feature issue forms, PR template, CODE_OF_CONDUCT, README contribution section; 2026-12-28: fork-flow/Linux-deps/pnpm docs, CI `Rust Check` + enabled `E2E Tests`, branch protection requiring `Lint`/`Type Check`/`Unit Tests`, Discussions Q&A, issue template `config.yml`); pre-commit hooks (husky + lint-staged) - optional
 - **Commit-message secret scanning** - git hook shape-detects commit messages (stacked environment variables/common token patterns), fail-closed; a safeguard for a public repository with AI collaboration
 - **Pre-push tag verification** - before pushing a v\* tag, verify required CI checks are green for the corresponding SHA (gh api check-runs), fail-closed when the API is unavailable, preventing unhealthy releases (releases are tag-triggered)
 - **Local coverage thresholds** - set Vitest coverage thresholds with a small buffer below measured values and raise them as coverage improves, catching regressions locally before Codecov

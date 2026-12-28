@@ -7,8 +7,8 @@ test.describe('File Drag and Drop', () => {
     await page.waitForTimeout(1500)
   })
 
-  // 浏览器环境无 Tauri onDragDropEvent / 文件对话框，拖放与打开链路无法触发
-  // （与同文件 test.skip 的既有说明同根因），待 Tauri 环境可测后启用。
+  // 跳过：E2E 跑在无 Tauri 的浏览器环境（Vite dev server），Tauri 拖放事件与对话框
+  // 需要注入 window.__TAURI_INTERNALS__ mock（含事件 listen）才能测；启用前还需更新下方旧选择器。
   test.skip('should show drag overlay when dragging file over window', async ({ page }) => {
     // Simulate drag enter using DataTransfer
     await page.evaluate(() => {
@@ -26,7 +26,7 @@ test.describe('File Drag and Drop', () => {
     await expect(page.locator('text=Drop Markdown file here')).toBeVisible()
   })
 
-  // 同上：浏览器环境无法触发文件对话框，待 Tauri 环境可测后启用。
+  // 跳过原因同上；下方 [title="Open File (Cmd+O)"] 与 filechooser 是旧 UI 选择器，启用前需按当前 Tauri dialog mock 重写。
   test.skip('should open dropped markdown file', async ({ page }) => {
     // Create a temporary markdown file for testing
     const testContent = '# Test Document\n\nThis is a test.'
@@ -52,8 +52,7 @@ test.describe('File Drag and Drop', () => {
     await expect(page.locator('.cm-editor, .markdown-body')).toContainText('Test Document')
   })
 
-  // 浏览器环境无 Tauri onDragDropEvent，拖放链路无法触发（与同文件另 2 条
-  // 既有失败同根因）。断言已更新为自绘 React 弹窗形式，待 Tauri 环境可测后启用。
+  // 跳过原因同上：依赖 Tauri onDragDropEvent 事件链路，需浏览器端 Tauri 事件 mock 支持。
   test.skip('should reject non-markdown files', async ({ page }) => {
     // Simulate dropping a non-markdown file
     await page.evaluate(() => {

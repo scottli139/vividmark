@@ -1018,10 +1018,24 @@ On macOS/Linux desktop, keys with accelerators are intercepted by the OS (the we
 
 ### CI Workflow (test.yml)
 
-1. **Lint job**: ESLint + Prettier check
-2. **Typecheck job**: TypeScript compilation check
-3. **Unit Tests job**: Vitest with coverage reporting to Codecov
-4. **E2E Tests job**: Currently disabled (requires Tauri setup)
+Runs on pushes to `main` and PRs targeting `main`:
+
+1. **Lint job** (`Lint`): ESLint (`pnpm lint`) + Prettier check (`pnpm format:check`)
+2. **Type Check job** (`Type Check`): `pnpm build` (`tsc -b && vite build`)
+3. **Unit Tests job** (`Unit Tests`): Vitest (`pnpm test:run`) + coverage upload to Codecov (`fail_ci_if_error: false`, so fork PRs without `CODECOV_TOKEN` pass)
+4. **Rust Check job** (`Rust Check`): builds frontend `dist` first (`generate_context!` embeds `frontendDist`), installs Tauri Linux apt deps (`libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`), then runs `cargo check --locked` (`dtolnay/rust-toolchain@stable` + `Swatinem/rust-cache@v2` with `workspaces: 'src-tauri -> target'`). `src-tauri` currently has no `#[test]` tests and `cargo fmt --check` has pre-existing diffs, so neither is gated in CI.
+5. **E2E Tests job** (`E2E Tests`): `runs-on: ubuntu-24.04` (**pinned LTS** — `ubuntu-latest` moved to 26.04 and Playwright 1.58 fails its `install` step with `Playwright does not support ffmpeg on ubuntu26.04-x64`, even though Chrome itself installs fine), `needs: [lint, typecheck, test]`, runs Playwright against Vite dev server in browser (`pnpm test:e2e` — does not require Tauri). CI installs Google Chrome via `pnpm exec playwright install --with-deps chrome` because `playwright.config.ts` uses `channel: 'chrome'`; CI runs with `workers: 2`, `retries: 2` and uploads `playwright-report` only on failure (`retention-days: 7`).
+
+**Playwright config notes:**
+
+- `reporter: [['list'], ['html', { open: 'never' }]]` — never let the HTML report server block CLI exit after failures; use `pnpm exec playwright show-report` to inspect `playwright-report/` afterwards.
+- Local `pnpm test:e2e` requires system Google Chrome (`channel: 'chrome'`); browser E2E does not touch real OS disk for Tauri `read_file`/`save_file`/dialogs unless `window.__TAURI_INTERNALS__` is mocked. `e2e/drag-drop.spec.ts` remains `test.skip` (needs a Tauri event/dialog mock fixture and selector updates).
+
+**Branch protection & GitHub settings (2026-12-28):**
+
+- Classic branch protection on `main`: required status checks `Lint`, `Type Check`, `Unit Tests` (`strict: false`, `enforce_admins: false`, no required reviews, `allow_force_pushes: false`). `Rust Check` and `E2E Tests` run and report on PRs without blocking merges yet (keeps PR turnaround fast; can be promoted once proven stable on GitHub-hosted runners).
+- Enabled repo settings: `allow_update_branch`, `allow_auto_merge`, `delete_branch_on_merge`, `has_discussions` (Q&A discussions live at `/discussions/categories/q-a`, linked from `ISSUE_TEMPLATE/config.yml` and CONTRIBUTING).
+- Actions permissions: `default_workflow_permissions: read`, `can_approve_pull_request_reviews: false`, `approval_policy` for fork PRs = `first_time_contributors`. Fork contributors cannot re-run upstream Actions runs — maintainer clicks Re-run on platform flakes (0-job / queued-timeout failures).
 
 ### GitHub Actions Automatic Build and Release (release.yml)
 
