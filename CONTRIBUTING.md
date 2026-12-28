@@ -37,7 +37,7 @@ Push branches to `origin` (your fork) and open a PR targeting `scottli139/vividm
 
 ## Before You Commit
 
-CI requires these checks:
+Core frontend checks enforced by CI:
 
 ```bash
 pnpm tsc -b       # Type check. Must be `tsc -b` (solution-style tsconfig);
@@ -49,12 +49,12 @@ pnpm test:run     # Unit tests (Vitest)
 
 Run extra checks depending on what you changed:
 
-- **UI / editor interaction changes** → run `pnpm test:e2e` (Playwright):
+- **UI / editor interaction changes** → run `pnpm test:e2e` (Playwright; also runs in CI's required `E2E Tests` job on every PR):
   - Runs in a browser against the Vite dev server — no Tauri/Rust build needed.
   - Requires **Google Chrome** installed locally (`playwright.config.ts` uses `channel: 'chrome'`, so `playwright install chromium` alone is not enough; run `pnpm exec playwright install chrome` if Chrome is missing).
   - Browser E2E has no real Rust file backend: file dialogs and `invoke` don't write to your OS disk unless mocked, so assert UI/store state or mocked IPC calls rather than real files on disk.
   - The command prints results in the terminal and exits (`html` reporter uses `open: 'never'`). To inspect a failed run's HTML report afterwards, run `pnpm exec playwright show-report`.
-- **Rust changes (`src-tauri/`)** → run `cd src-tauri && cargo check --locked` (same command as CI's `Rust Check` job on Linux).
+- **Rust changes (`src-tauri/`)** → run `cd src-tauri && cargo fmt --check && cargo check --locked` (CI's required `Rust Check` job enforces both on Linux; run `cargo fmt` in `src-tauri/` to auto-format if the format check fails).
 
 Tips:
 
@@ -78,7 +78,7 @@ Version bumps and releases are maintainer-only (`chore: bump version` + `v*` tag
 
 1. Fork, branch from `upstream/main`, keep the diff focused — one change per PR
 2. Fill in the PR template; link a related issue if there is one (not required for self-contained bug fixes)
-3. Make sure required checks (`Lint`, `Type Check`, `Unit Tests`) pass. `Rust Check` and `E2E Tests` also run and report on every PR (not required gates for now, but please fix failures caused by your change)
+3. Make sure all required CI checks (`Lint`, `Type Check`, `Unit Tests`, `Rust Check`, `E2E Tests`) pass — branch protection requires all five before merging
 4. Small PRs get reviewed fast; large refactors should be discussed in an issue or [Discussions](https://github.com/scottli139/vividmark/discussions) first
 
 ### CI Status, Approvals, and Re-runs (Fork PRs)

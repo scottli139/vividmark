@@ -116,11 +116,17 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: 'src-tauri -> target'
+
+      - name: Check Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --check
 
       - name: Run cargo check
         working-directory: src-tauri
