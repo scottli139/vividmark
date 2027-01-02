@@ -62,6 +62,28 @@ describe('editorStore', () => {
       expect(useEditorStore.getState().isDirty).toBe(false)
     })
 
+    it('publishes the new file and its clean contents together, even on reopen', () => {
+      const store = useEditorStore.getState()
+      store.loadDocument('/a.md', 'a.md', 'original')
+      store.setContent('unsaved')
+      const previous = useEditorStore.getState()
+      const observe = vi.fn()
+      const stop = useEditorStore.subscribe(observe)
+      store.loadDocument('/a.md', 'a.md', 'original')
+      stop()
+
+      const current = useEditorStore.getState()
+      expect(observe).toHaveBeenCalledOnce()
+      expect(current).toMatchObject({
+        filePath: '/a.md',
+        fileName: 'a.md',
+        content: 'original',
+        isDirty: false,
+      })
+      expect(current.documentId).not.toBe(previous.documentId)
+      expect(current.revision).not.toBe(previous.revision)
+    })
+
     it('should reset document to initial state', () => {
       const store = useEditorStore.getState()
 

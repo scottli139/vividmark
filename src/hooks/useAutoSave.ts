@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import { useEditorStore } from '../stores/editorStore'
 import { saveFile } from '../lib/fileOps'
 import { isWatchConflictPending } from '../lib/fileWatcher'
@@ -13,50 +13,41 @@ const AUTO_SAVE_DELAY = 2000 // 2 秒后自动保存
  * 只有在有文件路径时才会触发自动保存
  */
 export function useAutoSave() {
-  const { content, filePath, isDirty } = useEditorStore()
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const isSavingRef = useRef(false)
-
-  const performAutoSave = useCallback(async () => {
-    if (!filePath || !isDirty || isSavingRef.current) {
-      return
-    }
-
-    // 外部变更冲突弹窗未决时暂停——静默保存会覆盖用户尚未处置的外部版本。
-    // 解决后不再重试（无新 content 变化不会重排定时器），下次击键即恢复。
-    if (isWatchConflictPending()) {
-      autoSaveLogger.debug('Auto-save paused: file-watch conflict pending')
-      return
-    }
-
-    autoSaveLogger.debug('Triggering auto-save:', { path: filePath })
-    isSavingRef.current = true
-    try {
-      await saveFile()
-      autoSaveLogger.info('Auto-saved successfully')
-    } catch (error) {
-      autoSaveLogger.error('Auto-save failed:', error)
-    } finally {
-      isSavingRef.current = false
-    }
-  }, [filePath, isDirty])
+  const { documentId, revision, content, filePath, isDirty } = useEditorStore()
+  const pending = useRef(Promise.resolve())
 
   useEffect(() => {
-    // 清除之前的定时器
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
+    if (!filePath || !isDirty) return
+    let cancelled = false
+    const canSave = () => {
+      const current = useEditorStore.getState()
+      return (
+        !cancelled &&
+        current.documentId === documentId &&
+        current.revision === revision &&
+        current.content === content &&
+        current.filePath === filePath &&
+        current.isDirty &&
+        !isWatchConflictPending()
+      )
     }
 
-    // 如果有文件路径且有未保存的更改，设置自动保存
-    if (filePath && isDirty) {
-      timerRef.current = setTimeout(performAutoSave, AUTO_SAVE_DELAY)
-    }
+    // 到期时若上次写入尚未完成，等它结束后再检查。期间再次编辑会取消本次请求。
+    const timer = setTimeout(() => {
+      if (isWatchConflictPending()) return
+      pending.current = pending.current.then(async () => {
+        if (!canSave()) return
+        try {
+          if (await saveFile(canSave)) autoSaveLogger.info('Auto-saved successfully')
+        } catch (error) {
+          autoSaveLogger.error('Auto-save failed:', error)
+        }
+      })
+    }, AUTO_SAVE_DELAY)
 
-    // 清理函数
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-      }
+      cancelled = true
+      clearTimeout(timer)
     }
-  }, [content, filePath, isDirty, performAutoSave])
+  }, [documentId, revision, content, filePath, isDirty])
 }

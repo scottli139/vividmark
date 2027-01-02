@@ -18,6 +18,9 @@ export const SIDEBAR_DEFAULT_WIDTH = 224
 
 export interface EditorState {
   // 文档状态
+  // 仅在本窗口内使用。重开同一路径也算新文档，编辑后撤销也算新版本。
+  documentId: number
+  revision: number
   content: string
   filePath: string | null
   fileName: string
@@ -60,6 +63,7 @@ export interface EditorState {
   isAboutOpen: boolean
 
   // Actions
+  loadDocument: (path: string, name: string, content: string) => void
   setContent: (content: string) => void
   setFilePath: (path: string | null) => void
   setFileName: (name: string) => void
@@ -180,9 +184,17 @@ export function migratePersistedState(
   return persistedState as PersistedEditorState
 }
 
+/** 文件操作前同步活动编辑器尚在防抖中的输入，随后再取版本和正文。 */
+export function flushAndGetDocument(): EditorState {
+  if (typeof window !== 'undefined') window.dispatchEvent?.(new Event('editor-flush'))
+  return useEditorStore.getState()
+}
+
 export const useEditorStore = create<EditorState>()(
   persist(
     (set, get) => ({
+      documentId: 0,
+      revision: 0,
       content: INITIAL_DEFAULT_CONTENT,
       filePath: null,
       fileName: 'Untitled.md',
@@ -206,8 +218,18 @@ export const useEditorStore = create<EditorState>()(
       isSettingsOpen: false,
       isAboutOpen: false,
 
-      setContent: (content) => set({ content, isDirty: true }),
-      setFilePath: (path) => set({ filePath: path }),
+      loadDocument: (path, name, content) =>
+        set((state) => ({
+          documentId: state.documentId + 1,
+          revision: state.revision + 1,
+          filePath: path,
+          fileName: name,
+          content,
+          isDirty: false,
+        })),
+      setContent: (content) =>
+        set((state) => ({ content, isDirty: true, revision: state.revision + 1 })),
+      setFilePath: (path) => set((state) => ({ filePath: path, documentId: state.documentId + 1 })),
       setFileName: (name) => set({ fileName: name }),
       setDirty: (dirty) => set({ isDirty: dirty }),
 
@@ -276,7 +298,9 @@ export const useEditorStore = create<EditorState>()(
       setSettingsOpen: (open) => set({ isSettingsOpen: open }),
       setAboutOpen: (open) => set({ isAboutOpen: open }),
       resetDocument: (content?: string) =>
-        set({
+        set((state) => ({
+          documentId: state.documentId + 1,
+          revision: state.revision + 1,
           content: content ?? '',
           filePath: null,
           fileName: 'Untitled.md',
@@ -287,7 +311,7 @@ export const useEditorStore = create<EditorState>()(
           cursorLine: 1,
           cursorCol: 1,
           activeHeadingIndex: null,
-        }),
+        })),
       setZoomLevel: (level) => set({ zoomLevel: Math.max(50, Math.min(200, level)) }),
       zoomIn: () => set((state) => ({ zoomLevel: Math.min(200, state.zoomLevel + 10) })),
       zoomOut: () => set((state) => ({ zoomLevel: Math.max(50, state.zoomLevel - 10) })),
