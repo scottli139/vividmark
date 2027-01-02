@@ -19,6 +19,9 @@ async function edit(page: Page, savePath: string | null = copy, failSave = false
     savePath,
     failSave,
   })
+  // Freeze timers so the 2s auto-save cannot mask or race the keyboard shortcuts under test.
+  await page.clock.install({ time: new Date('2027-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2027-01-01T00:00:00Z'))
   await page.goto('/')
   const editor = page.locator('.cm-content')
   await expect(editor).toBeVisible()
@@ -34,7 +37,7 @@ async function edit(page: Page, savePath: string | null = copy, failSave = false
 
 test('Open and Ctrl+S save the exact edited Markdown to the original path', async ({ page }) => {
   await edit(page)
-  await page.keyboard.press('ControlOrMeta+s')
+  await page.keyboard.press('Control+s')
   await expect(page.getByText('原稿.md', { exact: true })).toBeVisible()
   expect(await snapshot(page)).toMatchObject({
     dialogs: ['open'],
@@ -45,7 +48,7 @@ test('Open and Ctrl+S save the exact edited Markdown to the original path', asyn
 
 test('Save As updates the Windows basename and leaves the original intact', async ({ page }) => {
   await edit(page)
-  await page.keyboard.press('ControlOrMeta+Shift+s')
+  await page.keyboard.press('Control+Shift+s')
   await expect(page.getByText('第二 版.md', { exact: true })).toBeVisible()
   expect(await snapshot(page)).toMatchObject({
     dialogs: ['open', 'save'],
@@ -59,7 +62,7 @@ for (const fail of [false, true]) {
     page,
   }) => {
     await edit(page, fail ? copy : null, fail)
-    await page.keyboard.press('ControlOrMeta+Shift+s')
+    await page.keyboard.press('Control+Shift+s')
     const attempts = fail ? [{ path: copy, content: after }] : []
     await expect
       .poll(() => snapshot(page))
@@ -69,7 +72,7 @@ for (const fail of [false, true]) {
     await page.evaluate(() => {
       window.fileMock.failSave = false
     })
-    await page.keyboard.press('ControlOrMeta+s')
+    await page.keyboard.press('Control+s')
     await expect(page.getByText('原稿.md', { exact: true })).toBeVisible()
     expect((await snapshot(page)).writes).toEqual([...attempts, { path: original, content: after }])
     expect((await snapshot(page)).files).toEqual({ [original]: after })
