@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { emit, listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import i18n from '../i18n'
-import { useEditorStore, type RecentFile } from '../stores/editorStore'
+import { flushAndGetDocument, useEditorStore, type RecentFile } from '../stores/editorStore'
 import type { ThemeMode } from './theme'
 import { confirmDialog } from './dialog'
 import { isTauri } from './imageSrc'
@@ -72,7 +72,7 @@ export async function initWindowManager(): Promise<() => void> {
 
   // 2. 关闭脏确认（取消则阻止关闭）
   const unlistenClose = await win.onCloseRequested(async (event) => {
-    if (!useEditorStore.getState().isDirty) return
+    if (!flushAndGetDocument().isDirty) return
     if (!(await confirmDialog(i18n.t('dialog.confirmDiscard') as string))) {
       event.preventDefault()
     }

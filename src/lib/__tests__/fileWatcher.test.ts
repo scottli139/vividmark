@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // 注意：mocks 必须先于被测模块导入
 import { mockInvoke, mockListen } from '../../test/mocks/tauri'
 import {
+  beginWatchWrite,
   decideWatchAction,
   initFileWatcher,
   markFileContentKnown,
@@ -28,6 +29,21 @@ function mockDisk(initial: string) {
     return null
   })
   return disk
+}
+
+// 精确控制 IPC 返回顺序，释放后等本轮 Promise 回调执行完毕。
+const flushEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+function holdNextRead() {
+  let release!: (info: { content: string }) => void
+  const read = new Promise((resolve) => {
+    release = resolve
+  })
+  mockInvoke.mockReturnValueOnce(read)
+  return async (content: string) => {
+    release({ content })
+    await flushEvents()
+  }
 }
 
 describe('decideWatchAction 纯决策', () => {
@@ -132,6 +148,217 @@ describe('fileWatcher 事件流', () => {
     expect(mockInvoke).not.toHaveBeenCalledWith('read_file', expect.anything())
     expect(useEditorStore.getState().content).toBe('v1')
     cleanup()
+  })
+
+  describe('回读期间的变更', () => {
+    let handler: ReturnType<typeof captureWatchHandler>
+    const changed = (path = '/a.md') => handler({ payload: { path, kind: 'changed' } })
+
+    beforeEach(async () => {
+      mockDisk('v2')
+      const cleanup = await initFileWatcher()
+      markFileContentKnown('v1')
+      handler = captureWatchHandler()
+      return cleanup
+    })
+
+    it('读盘期间开始编辑，保留输入并走冲突流程', async () => {
+      const release = holdNextRead()
+      changed()
+      useEditorStore.getState().setContent('mine')
+      await release('external')
+
+      expect(useEditorStore.getState()).toMatchObject({ content: 'mine', isDirty: true })
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+      expect(isWatchConflictPending()).toBe(true)
+      useDialogStore.getState().answer(false)
+    })
+
+    it.each([{ paths: ['/b.md'] }, { paths: ['/b.md', '/a.md'] }, { paths: ['/a.md'] }])(
+      '切换或重开 $paths 后丢弃旧读取',
+      async ({ paths }) => {
+        const release = holdNextRead()
+        changed()
+        for (const path of paths) useEditorStore.getState().setFilePath(path)
+        await release('stale')
+
+        expect(useEditorStore.getState()).toMatchObject({ content: 'v1', isDirty: false })
+        expect(useDialogStore.getState().current).toBeNull()
+      }
+    )
+
+    it('两次外部修改倒序返回，只应用最新结果', async () => {
+      const release = holdNextRead()
+      changed()
+      changed()
+      await flushEvents()
+      expect(useEditorStore.getState().content).toBe('v2')
+      await release('stale')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'v2', isDirty: false })
+    })
+
+    it('删除事件使旧读取失效并保留提示', async () => {
+      const release = holdNextRead()
+      changed()
+      handler({ payload: { path: '/a.md', kind: 'removed' } })
+      await release('stale')
+      expect(useEditorStore.getState().content).toBe('v1')
+      expect(useDialogStore.getState().current?.kind).toBe('alert')
+      useDialogStore.getState().answer(true)
+    })
+
+    it('成功保存使旧读取失效，之后即使已再编辑也忽略保存回声', async () => {
+      const release = holdNextRead()
+      changed()
+      markFileContentKnown('v2')
+      useEditorStore.getState().setContent('v3')
+      await release('stale')
+      changed()
+      await flushEvents()
+      expect(useEditorStore.getState()).toMatchObject({ content: 'v3', isDirty: true })
+      expect(useDialogStore.getState().current).toBeNull()
+    })
+
+    it('回声早于保存回执时不暂停下一次自动保存', async () => {
+      const finish = beginWatchWrite('/a.md', 'v2')
+      useEditorStore.getState().setContent('v3')
+      changed()
+      await flushEvents()
+      expect(isWatchConflictPending()).toBe(false)
+      expect(useDialogStore.getState().current).toBeNull()
+      markFileContentKnown('v2')
+      finish()
+      await flushEvents()
+      expect(useDialogStore.getState().current).toBeNull()
+      expect(useEditorStore.getState()).toMatchObject({ content: 'v3', isDirty: true })
+    })
+
+    it('写入失败后重新核对疑似回声，不能吞掉实际冲突', async () => {
+      const finish = beginWatchWrite('/a.md', 'v2')
+      useEditorStore.getState().setContent('v3')
+      changed()
+      await flushEvents()
+      expect(useDialogStore.getState().current).toBeNull()
+      finish()
+      await flushEvents()
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+      expect(mockInvoke.mock.calls.filter(([cmd]) => cmd === 'read_file')).toHaveLength(2)
+    })
+
+    it('写入期间其他外部版本仍须提示冲突', async () => {
+      const finish = beginWatchWrite('/a.md', 'mine')
+      useEditorStore.getState().setContent('v3')
+      changed()
+      await flushEvents()
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+      finish()
+    })
+
+    async function conflict() {
+      useEditorStore.getState().setContent('mine')
+      changed()
+      await flushEvents()
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+    }
+
+    it('保存成功通知晚于监听回声，只消除与已保存版本匹配的冲突', async () => {
+      await conflict()
+      const dialog = useDialogStore.getState().current
+      markFileContentKnown('different')
+      expect(useDialogStore.getState().current).toBe(dialog)
+      expect(isWatchConflictPending()).toBe(true)
+      markFileContentKnown('v2')
+      await flushEvents()
+      expect(useDialogStore.getState().current).toBeNull()
+      expect(isWatchConflictPending()).toBe(false)
+      expect(useEditorStore.getState()).toMatchObject({ content: 'mine', isDirty: true })
+    })
+
+    it('读盘时收到保存成功通知，重新核对是否还有外部变更', async () => {
+      const release = holdNextRead()
+      changed()
+      markFileContentKnown('v1')
+      await release('stale')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'v2', isDirty: false })
+    })
+
+    it('切换文档清理旧冲突，不阻塞新文档的提示', async () => {
+      await conflict()
+      useEditorStore.getState().setFilePath('/b.md')
+      expect(isWatchConflictPending()).toBe(false)
+      expect(useDialogStore.getState().current).toBeNull()
+      changed('/b.md')
+      await flushEvents()
+      expect(isWatchConflictPending()).toBe(true)
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+      useDialogStore.getState().answer(false)
+    })
+
+    async function startReload() {
+      await conflict()
+      const release = holdNextRead()
+      useDialogStore.getState().answer(true)
+      await flushEvents()
+      expect(isWatchConflictPending()).toBe(true)
+      return release
+    }
+
+    it('确认重新加载后又输入，不能覆盖新编辑', async () => {
+      const release = await startReload()
+      useEditorStore.getState().setContent('new input')
+      await release('external')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'new input', isDirty: true })
+      expect(useDialogStore.getState().current?.kind).toBe('confirm')
+    })
+
+    it('确认后重读期间再次修改磁盘，加载最新版本', async () => {
+      const release = await startReload()
+      changed()
+      await release('stale')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'v2', isDirty: false })
+      expect(useDialogStore.getState().current).toBeNull()
+    })
+
+    it('确认后重读期间删除，保留输入并提示删除', async () => {
+      const release = await startReload()
+      handler({ payload: { path: '/a.md', kind: 'removed' } })
+      await release('stale')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'mine', isDirty: true })
+      expect(useDialogStore.getState().current?.kind).toBe('alert')
+    })
+
+    it('确认后重读期间换文档，旧结果不能改正文或解除新冲突', async () => {
+      const release = await startReload()
+      useEditorStore.getState().setFilePath('/b.md')
+      useEditorStore.getState().setContent('B')
+      changed('/b.md')
+      await flushEvents()
+      await release('stale')
+      expect(useEditorStore.getState()).toMatchObject({ content: 'B', isDirty: true })
+      expect(isWatchConflictPending()).toBe(true)
+      useDialogStore.getState().answer(false)
+    })
+
+    it('确认后重读失败，不能用之前的旧内容替换输入', async () => {
+      await conflict()
+      mockInvoke.mockRejectedValueOnce(new Error('removed'))
+      useDialogStore.getState().answer(true)
+      await flushEvents()
+      expect(useEditorStore.getState()).toMatchObject({ content: 'mine', isDirty: true })
+      expect(isWatchConflictPending()).toBe(false)
+    })
+  })
+
+  it('停止监听后丢弃未完成的读取', async () => {
+    mockDisk('v2')
+    const cleanup = await initFileWatcher()
+    const handler = captureWatchHandler()
+    const release = holdNextRead()
+    handler({ payload: { path: '/a.md', kind: 'changed' } })
+    cleanup()
+    handler({ payload: { path: '/a.md', kind: 'changed' } })
+    await release('stale')
+    expect(useEditorStore.getState().content).toBe('v1')
   })
 
   it('脏缓冲区 + 外部修改 → 冲突弹窗（自定义按钮），选重新加载则读最新磁盘版', async () => {

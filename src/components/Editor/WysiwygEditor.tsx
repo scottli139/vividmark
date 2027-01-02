@@ -4,9 +4,9 @@ import { open } from '@tauri-apps/plugin-shell'
 import { Editor, defaultValueCtx, editorViewCtx, rootCtx } from '@milkdown/kit/core'
 import { listenerCtx } from '@milkdown/kit/plugin/listener'
 import { redo, undo } from '@milkdown/kit/prose/history'
-import { TextSelection } from '@milkdown/kit/prose/state'
+import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import { getMarkdown, replaceAll } from '@milkdown/kit/utils'
+import { $prose, getMarkdown, replaceAll } from '@milkdown/kit/utils'
 import { useEditorStore } from '../../stores/editorStore'
 import type { FormatType } from '../../lib/markdownEditing'
 import { preprocessBangAdmonitions } from '../../lib/markdown/bangAdmonition'
@@ -67,6 +67,10 @@ const BASE_FONT_SIZE = 14
 /** 大纲跳转时目标位置距滚动容器顶部的边距（px，与 CodeMirrorEditor 一致） */
 const SCROLL_TOP_MARGIN = 72
 
+function currentDoc(editor: Editor) {
+  return editor.action((ctx) => ctx.get(editorViewCtx).state.doc)
+}
+
 /**
  * Milkdown WYSIWYG 编辑器
  *
@@ -91,6 +95,8 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
   const editorRef = useRef<Editor | null>(null)
   /** 编辑器当前文档的序列化值：store→编辑器同步前的等价判断（防回环） */
   const lastSerializedRef = useRef<string | null>(null)
+  const syncedDocRef = useRef<EditorView['state']['doc'] | null>(null)
+  const beforeFlushRef = useRef<EditorView['state']['doc'] | null>(null)
   /** 创建进行中去重；disposed 处理异步回调与卸载的竞态 */
   const creatingRef = useRef(false)
   const disposedRef = useRef(false)
@@ -289,21 +295,55 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
     })
   }
 
+  // Milkdown 的更新通知有 200ms 防抖。文件操作和离开模式时也要同步尚未通知的编辑。
+  const flush = useCallback(() => {
+    const editor = editorRef.current
+    if (!editor) return
+    // PM 文档不可变，未编辑（含只移动光标）不必序列化，更不能规范化原始 Markdown。
+    const doc = currentDoc(editor)
+    if (doc === syncedDocRef.current) return
+    const markdown = editor.action(getMarkdown())
+    beforeFlushRef.current ??= syncedDocRef.current
+    syncedDocRef.current = doc
+    if (markdown === lastSerializedRef.current) return
+    lastSerializedRef.current = markdown
+    const store = useEditorStore.getState()
+    if (markdown !== store.content) store.setContent(markdown)
+  }, [])
+
   // 创建 Milkdown 编辑器（幂等：已存在/创建中/已卸载则跳过；失败可重试）
   const ensureEditor = useCallback(() => {
     const container = containerRef.current
     if (!container || editorRef.current || creatingRef.current || disposedRef.current) return
     creatingRef.current = true
 
+    // 提前同步后若在 200ms 内撤销回原文，Milkdown 会跳过等值文档的通知。
+    const syncEarlyUndo = $prose(
+      () =>
+        new Plugin({
+          view: () => ({
+            update: (view) => {
+              if (!beforeFlushRef.current?.eq(view.state.doc)) return
+              if (useEditorStore.getState().viewMode === 'wysiwyg') flush()
+              beforeFlushRef.current = null
+            },
+          }),
+        })
+    )
+
     Editor.make()
       .config((ctx) => {
         ctx.set(rootCtx, container)
         // mkdocs `!!!` → 内部 `:::!` 形式（语法保持往返，见 bangAdmonition.ts）
         ctx.set(defaultValueCtx, preprocessBangAdmonitions(useEditorStore.getState().content))
-        ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
+        ctx.get(listenerCtx).markdownUpdated((ctx, markdown) => {
           // 非 wysiwyg 模式下该编辑器不是编辑权威，忽略其序列化回调
           const store = useEditorStore.getState()
           if (store.viewMode !== 'wysiwyg') return
+          beforeFlushRef.current = null
+          const doc = ctx.get(editorViewCtx).state.doc
+          if (doc === syncedDocRef.current) return
+          syncedDocRef.current = doc
           lastSerializedRef.current = markdown
           // 与 store 相同则跳过（防回环）
           if (markdown !== store.content) {
@@ -312,6 +352,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
         })
       })
       .use(wysiwygPlugins)
+      .use(syncEarlyUndo)
       .create()
       .then((created) => {
         creatingRef.current = false
@@ -338,6 +379,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
         } else {
           lastSerializedRef.current = serialized
         }
+        syncedDocRef.current = currentDoc(created)
         logger.info('WYSIWYG editor created')
       })
       .catch((err: unknown) => {
@@ -345,7 +387,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
         logger.error('Failed to create WYSIWYG editor:', err)
         setCreateError(err instanceof Error ? err.message : String(err))
       })
-  }, [editorRefProp])
+  }, [editorRefProp, flush])
 
   // 挂载：仅当前处于 wysiwyg 时创建（懒创建）；卸载：销毁实例
   useEffect(() => {
@@ -358,6 +400,8 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
       const editor = editorRef.current
       editorRef.current = null
       lastSerializedRef.current = null
+      syncedDocRef.current = null
+      beforeFlushRef.current = null
       if (editorRefProp) editorRefProp.current = null
       if (editor) void editor.destroy()
     }
@@ -374,6 +418,9 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
   // viewMode 分流：仅 wysiwyg 激活时响应（source/split 由 CodeMirrorEditor 处理）
   useEffect(() => {
     const isActive = () => useEditorStore.getState().viewMode === 'wysiwyg'
+    const flushIfActive = () => {
+      if (isActive()) flush()
+    }
     const focusIfActive = () => {
       if (!isActive()) return
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus())
@@ -456,6 +503,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
     const handlePasteEvent = handleClipboardEvent('paste')
     const handleSelectAllEvent = handleClipboardEvent('select-all')
 
+    window.addEventListener('editor-flush', flushIfActive)
     window.addEventListener('editor-format', handleFormatEvent)
     window.addEventListener('editor-insert', handleInsertEvent)
     window.addEventListener('editor-undo', handleUndoEvent)
@@ -467,6 +515,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
     window.addEventListener('editor-select-all', handleSelectAllEvent)
 
     return () => {
+      window.removeEventListener('editor-flush', flushIfActive)
       window.removeEventListener('editor-format', handleFormatEvent)
       window.removeEventListener('editor-insert', handleInsertEvent)
       window.removeEventListener('editor-undo', handleUndoEvent)
@@ -477,7 +526,7 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
       window.removeEventListener('editor-paste', handlePasteEvent)
       window.removeEventListener('editor-select-all', handleSelectAllEvent)
     }
-  }, [])
+  }, [flush])
 
   // store 内容 → 编辑器（外部变更：CM 编辑后切换模式、预览区 checkbox 切换等）
   useEffect(() => {
@@ -487,32 +536,20 @@ function WysiwygEditorView({ editorRef: editorRefProp }: WysiwygEditorProps) {
     if (!editor) return
     if (content !== lastSerializedRef.current) {
       // flush=true：重建 EditorState，清掉旧文档残留的撤销历史
+      beforeFlushRef.current = null
       editor.action(replaceAll(preprocessBangAdmonitions(content), true))
       lastSerializedRef.current = editor.action(getMarkdown())
+      syncedDocRef.current = currentDoc(editor)
     }
   }, [content, viewMode])
 
-  // 离开 wysiwyg 时冲刷一次序列化：listener 的 markdownUpdated 有 200ms 防抖，
-  // 不冲刷会丢失最后一段输入（切换后回调因 viewMode 守卫被忽略）
+  // 离开 wysiwyg 后更新回调因 viewMode 守卫被忽略，先同步最后一段输入。
   const prevViewModeRef = useRef(viewMode)
   useEffect(() => {
     const prev = prevViewModeRef.current
     prevViewModeRef.current = viewMode
-    if (prev === 'wysiwyg' && viewMode !== 'wysiwyg') {
-      const editor = editorRef.current
-      if (!editor) return
-      const markdown = editor.action(getMarkdown())
-      // 仅在编辑器确有防抖窗口内未同步的编辑时才回写 store；
-      // 否则可能是 store 刚被外部更新（同批次切换模式），回写会覆盖新内容
-      if (markdown !== lastSerializedRef.current) {
-        lastSerializedRef.current = markdown
-        const store = useEditorStore.getState()
-        if (markdown !== store.content) {
-          store.setContent(markdown)
-        }
-      }
-    }
-  }, [viewMode])
+    if (prev === 'wysiwyg' && viewMode !== 'wysiwyg') flush()
+  }, [viewMode, flush])
 
   return (
     <>
